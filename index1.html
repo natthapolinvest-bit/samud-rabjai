@@ -1,0 +1,4087 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>สมุดรับจ่าย — บันทึกรายรับ-รายจ่ายและออมส่วนตัว</title>
+  <style>
+    :root {
+      --bg-outer: #E4E8E2;
+      --bg-app: #F6F7F5;
+      --card: #FFFFFF;
+      --card-muted: #F0F3EF;
+      --border: #E0E5DD;
+      --border-strong: #CBD3C7;
+      --primary: #1F3A34;
+      --primary-hover: #172D28;
+      --primary-soft: #E5ECE9;
+      --expense: #B83B2E;
+      --expense-soft: #FBEAE8;
+      --income: #1F7A5A;
+      --income-soft: #E6F4EE;
+      --saving: #1F6E78;
+      --saving-soft: #E4F2F4;
+      --warn-bg: #FFF7E6;
+      --warn-border: #F2D399;
+      --warn-text: #8A5300;
+      --text: #1B2421;
+      --text-muted: #5C6964;
+      --text-light: #7D8984;
+      --shadow-sm: 0 1px 3px rgba(31, 58, 52, 0.06);
+      --shadow-md: 0 4px 16px rgba(31, 58, 52, 0.12);
+      --radius: 16px;
+      --radius-sm: 12px;
+      --radius-pill: 999px;
+      --nav-h: 68px;
+      --font: 'IBM Plex Sans Thai', 'Noto Sans Thai', 'Sarabun', 'Sukhumvit Set', 'Leelawadee UI', 'Thonburi', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button, .key, .chip, .seg-btn, .nav-btn, .icon-btn, .icon-btn-sm, .tx-action-btn, .month-nav-btn, .month-today-btn, .date-quick-btn, .btn, .btn-xs {
+      touch-action: manipulation;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    input, textarea, select {
+      -webkit-user-select: text;
+      user-select: text;
+      touch-action: manipulation;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-outer);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 15px;
+      line-height: 1.45;
+      min-height: 100%;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 430px;
+      min-height: 100vh;
+      min-height: 100dvh;
+      margin: 0 auto;
+      background: var(--bg-app);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 0 32px rgba(27, 36, 33, 0.09);
+    }
+
+    /* Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: #F6F7F5;
+      padding: 12px 14px 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--primary);
+      letter-spacing: -0.01em;
+      line-height: 1.15;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .storage-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--income);
+      background: var(--income-soft);
+      border: 1px solid #C8E5D8;
+      padding: 4px 8px;
+      border-radius: var(--radius-pill);
+      white-space: nowrap;
+      max-width: 155px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .storage-badge.warn {
+      color: var(--warn-text);
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+    }
+
+    .storage-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: background 0.15s ease, transform 0.08s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+      background: var(--card-muted);
+    }
+
+    .icon-btn-sm {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.14);
+      color: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .icon-btn-sm.light {
+      background: var(--card-muted);
+      color: var(--primary);
+      border-color: var(--border);
+    }
+
+    /* Alert strip */
+    .banner {
+      margin: 10px 14px 0;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      line-height: 1.4;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      border: 1px solid transparent;
+    }
+
+    .banner.warn {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .banner.info {
+      background: var(--saving-soft);
+      border-color: #BBDCE0;
+      color: #164C53;
+    }
+
+    .banner.danger {
+      background: var(--expense-soft);
+      border-color: #ECC0BB;
+      color: #8A251B;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Main content */
+    main {
+      flex: 1;
+      padding: 12px 14px calc(var(--nav-h) + 22px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .tab-pane {
+      display: none;
+    }
+
+    .tab-pane.active {
+      display: block;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-hero {
+      background: var(--primary);
+      color: #FFFFFF;
+      border-color: var(--primary);
+    }
+
+    .card-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--primary);
+      margin: 0;
+    }
+
+    .card-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .hero-label {
+      font-size: 13px;
+      opacity: 0.92;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .hero-month-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      padding: 2px 4px;
+    }
+
+    .hero-month-btn {
+      width: 28px;
+      height: 28px;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      color: #FFFFFF;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .hero-month-btn:active {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .hero-month-reset {
+      border: none;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.22);
+      color: #FFFFFF;
+      font-family: var(--font);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 8px;
+      cursor: pointer;
+    }
+
+    .hero-amount {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.18;
+      margin: 2px 0 10px;
+      word-break: break-word;
+    }
+
+    .hero-amount.negative {
+      color: #FFB6AE;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .hero-stat-label {
+      font-size: 11px;
+      opacity: 0.8;
+      margin-bottom: 2px;
+    }
+
+    .hero-stat-val {
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hero-foot {
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 9px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.14);
+      font-weight: 600;
+    }
+
+    .hero-pill.over {
+      background: rgba(184, 59, 46, 0.9);
+      color: #FFFFFF;
+    }
+
+    /* Segmented toggle */
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      background: var(--card-muted);
+      padding: 4px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+    }
+
+    .segmented.cols-4 {
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .segmented.cols-2 {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .seg-btn {
+      min-height: 44px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 6px 4px;
+      transition: all 0.15s ease;
+    }
+
+    .seg-btn.active {
+      background: var(--card);
+      color: var(--primary);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    }
+
+    .seg-btn.active[data-type="expense"] {
+      background: var(--expense);
+      color: #FFFFFF;
+    }
+
+    .seg-btn.active[data-type="income"] {
+      background: var(--income);
+      color: #FFFFFF;
+    }
+
+    .seg-btn.active[data-type="saving"] {
+      background: var(--saving);
+      color: #FFFFFF;
+    }
+
+    /* Amount display */
+    .amount-box {
+      margin: 12px 0 10px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border-strong);
+      background: #FAFBF9;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      min-height: 76px;
+      justify-content: center;
+    }
+
+    .amount-box[data-type="expense"] { border-color: #DFADA7; background: #FFFBF9; }
+    .amount-box[data-type="income"] { border-color: #A8D6C3; background: #F8FCFA; }
+    .amount-box[data-type="saving"] { border-color: #A4CED4; background: #F7FBFC; }
+
+    .amount-expr {
+      font-size: 13px;
+      color: var(--text-muted);
+      min-height: 18px;
+      word-break: break-all;
+      text-align: right;
+    }
+
+    .amount-main-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      width: 100%;
+      gap: 8px;
+    }
+
+    .amount-currency {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .amount-display {
+      width: 100%;
+      flex: 1;
+      min-width: 0;
+      border: none;
+      outline: none;
+      background: transparent;
+      padding: 0;
+      margin: 0;
+      font-family: var(--font);
+      font-size: 34px;
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      text-align: right;
+      caret-color: var(--primary);
+    }
+
+    .amount-display.expense { color: var(--expense); }
+    .amount-display.income { color: var(--income); }
+    .amount-display.saving { color: var(--saving); }
+
+    /* Chips */
+    .section-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin: 10px 0 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .chip-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .chip {
+      min-height: 44px;
+      padding: 8px 13px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-strong);
+      background: var(--card);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.12s ease;
+    }
+
+    .chip:active {
+      transform: scale(0.96);
+    }
+
+    .chip.selected.expense {
+      background: var(--expense);
+      border-color: var(--expense);
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    .chip.selected.income {
+      background: var(--income);
+      border-color: var(--income);
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    .chip.selected.saving {
+      background: var(--saving);
+      border-color: var(--saving);
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    .chip.selected.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    /* Inputs */
+    .input, .select, .textarea {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--card);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--primary);
+    }
+
+    .textarea {
+      min-height: 110px;
+      resize: vertical;
+      font-size: 14px;
+    }
+
+    .date-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.2fr;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .date-quick-btn {
+      min-height: 44px;
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--card);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .date-quick-btn.active {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .date-picker-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .date-picker-wrap input[type="date"] {
+      width: 100%;
+      min-height: 44px;
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--card);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge.backdate {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border: 1px solid var(--warn-border);
+    }
+
+    .badge.expense { background: var(--expense-soft); color: var(--expense); }
+    .badge.income { background: var(--income-soft); color: var(--income); }
+    .badge.saving { background: var(--saving-soft); color: var(--saving); }
+    .badge.neutral { background: var(--card-muted); color: var(--text-muted); }
+
+    /* Keypad */
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+      margin-top: 12px;
+    }
+
+    .key {
+      min-height: 52px;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      background: var(--card-muted);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 21px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      transition: background 0.1s ease, transform 0.06s ease;
+    }
+
+    .key:active {
+      transform: scale(0.95);
+      background: #DCE2DA;
+    }
+
+    .key.op {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-color: #C7D4CE;
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .key.eq {
+      background: var(--primary);
+      color: #FFFFFF;
+      border-color: var(--primary);
+      font-size: 22px;
+      font-weight: 700;
+      grid-row: span 2;
+      min-height: 111px;
+    }
+
+    .key.back {
+      background: #F4ECEB;
+      color: var(--expense);
+      border-color: #E7CFCB;
+    }
+
+    /* Buttons */
+    .btn {
+      width: 100%;
+      min-height: 48px;
+      padding: 10px 14px;
+      border-radius: 13px;
+      border: 1px solid transparent;
+      font-family: var(--font);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: opacity 0.15s ease, transform 0.08s ease;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #FFFFFF;
+    }
+
+    .btn-expense {
+      background: var(--expense);
+      color: #FFFFFF;
+    }
+
+    .btn-income {
+      background: var(--income);
+      color: #FFFFFF;
+    }
+
+    .btn-saving {
+      background: var(--saving);
+      color: #FFFFFF;
+    }
+
+    .btn-outline {
+      background: var(--card);
+      color: var(--primary);
+      border-color: var(--border-strong);
+    }
+
+    .btn-danger-outline {
+      background: var(--card);
+      color: var(--expense);
+      border-color: #E4B8B3;
+    }
+
+    .btn-text {
+      background: transparent;
+      color: var(--text-muted);
+      min-height: 44px;
+      font-size: 14px;
+      font-weight: 600;
+      margin-top: 4px;
+    }
+
+    .btn-sm {
+      min-height: 44px;
+      padding: 6px 12px;
+      font-size: 13px;
+      width: auto;
+      border-radius: 10px;
+    }
+
+    .btn-xs {
+      min-height: 36px;
+      padding: 4px 10px;
+      font-size: 12px;
+      width: auto;
+      border-radius: 9px;
+      font-weight: 600;
+      border: 1px solid var(--border-strong);
+      background: var(--card);
+      color: var(--primary);
+      cursor: pointer;
+    }
+
+    .btn-xs.danger {
+      color: var(--expense);
+      border-color: #E4B8B3;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    /* Transaction rows */
+    .tx-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .tx-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .tx-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .tx-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .tx-cat-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tx-cat {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .tx-note {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      word-break: break-word;
+    }
+
+    .tx-date {
+      font-size: 11px;
+      color: var(--text-light);
+      margin-top: 2px;
+    }
+
+    .tx-amount {
+      font-size: 16px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .tx-amount.expense { color: var(--expense); }
+    .tx-amount.income { color: var(--income); }
+    .tx-amount.saving { color: var(--saving); }
+
+    .tx-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .tx-action-btn {
+      min-height: 44px;
+      min-width: 72px;
+      padding: 4px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--card-muted);
+      color: var(--primary);
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tx-action-btn.delete {
+      color: var(--expense);
+      background: var(--expense-soft);
+      border-color: #ECC0BB;
+    }
+
+    /* Month switcher */
+    .month-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 6px 8px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .month-bar-label {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--primary);
+      text-align: center;
+      flex: 1;
+    }
+
+    .month-nav-btn {
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-muted);
+      color: var(--primary);
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .month-today-btn {
+      min-height: 44px;
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* Equation card */
+    .eq-box {
+      background: var(--card-muted);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .eq-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 14px;
+      padding: 3px 0;
+    }
+
+    .eq-row.total {
+      margin-top: 6px;
+      padding-top: 8px;
+      border-top: 1.5px solid var(--border-strong);
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    /* Progress bar */
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: var(--card-muted);
+      border-radius: var(--radius-pill);
+      overflow: hidden;
+      margin: 6px 0;
+      border: 1px solid var(--border);
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: var(--radius-pill);
+      transition: width 0.25s ease;
+    }
+
+    .progress-fill.saving { background: var(--saving); }
+    .progress-fill.expense { background: var(--expense); }
+    .progress-fill.income { background: var(--income); }
+    .progress-fill.primary { background: var(--primary); }
+
+    /* Saving bucket item */
+    .bucket-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #FAFBF9;
+    }
+
+    .bucket-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .bucket-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .bucket-controls {
+      display: grid;
+      grid-template-columns: 1fr 118px;
+      gap: 7px;
+      margin-bottom: 8px;
+    }
+
+    .bucket-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+    }
+
+    /* Day group in history */
+    .day-group {
+      margin-bottom: 14px;
+    }
+
+    .day-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      background: var(--card-muted);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      margin-bottom: 7px;
+    }
+
+    .day-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .day-subtotals {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    /* Summary stat grid */
+    .stat-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .stat-tile {
+      background: var(--card-muted);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 11px;
+    }
+
+    .stat-tile.span-2 {
+      grid-column: span 2;
+      background: var(--primary-soft);
+      border-color: #C4D3CC;
+    }
+
+    .stat-tile-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-bottom: 3px;
+    }
+
+    .stat-tile-val {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .stat-tile-val.expense { color: var(--expense); }
+    .stat-tile-val.income { color: var(--income); }
+    .stat-tile-val.saving { color: var(--saving); }
+    .stat-tile-val.primary { color: var(--primary); }
+
+    .stat-tile-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Comparison rows */
+    .compare-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+
+    .compare-row:last-child {
+      border-bottom: none;
+    }
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 8px;
+    }
+
+    table.summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    table.summary-table th,
+    table.summary-table td {
+      padding: 8px 5px;
+      text-align: right;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    table.summary-table th:first-child,
+    table.summary-table td:first-child {
+      text-align: left;
+    }
+
+    table.summary-table th {
+      color: var(--text-muted);
+      font-weight: 700;
+      background: var(--card-muted);
+    }
+
+    table.summary-table tbody tr {
+      cursor: pointer;
+    }
+
+    table.summary-table tbody tr:hover {
+      background: var(--primary-soft);
+    }
+
+    /* SVG chart container */
+    .chart-wrap {
+      width: 100%;
+      overflow-x: auto;
+      padding-top: 4px;
+    }
+
+    .chart-legend {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 3px;
+    }
+
+    /* Category management */
+    .cat-manage-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      background: var(--card-muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 6px;
+      font-size: 13px;
+    }
+
+    .add-row {
+      display: flex;
+      gap: 7px;
+      margin-top: 8px;
+    }
+
+    .add-row .input {
+      flex: 1;
+    }
+
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      padding: 24px 14px;
+      color: var(--text-muted);
+      font-size: 13px;
+      background: #FAFBF9;
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 430px;
+      height: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      background: #FFFFFF;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      z-index: 40;
+      box-shadow: 0 -2px 14px rgba(31, 58, 52, 0.06);
+    }
+
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-light);
+      font-family: var(--font);
+      font-size: 11px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      min-height: 44px;
+      cursor: pointer;
+      padding: 6px 2px;
+      position: relative;
+      transition: color 0.15s ease;
+    }
+
+    .nav-btn.active {
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .nav-btn.active::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      width: 34px;
+      height: 3px;
+      border-radius: 0 0 4px 4px;
+      background: var(--primary);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 32, 28, 0.52);
+      z-index: 100;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 416px;
+      max-height: 86vh;
+      overflow-y: auto;
+      background: var(--card);
+      border-radius: 20px;
+      padding: 18px 16px;
+      box-shadow: var(--shadow-md);
+      border: 1px solid var(--border);
+    }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--primary);
+      margin: 0 0 8px;
+    }
+
+    .modal-body {
+      font-size: 14px;
+      color: var(--text);
+      margin-bottom: 14px;
+    }
+
+    .preview-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 8px;
+      background: #FAFBF9;
+    }
+
+    .preview-item-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .preview-item-head input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--primary);
+      flex-shrink: 0;
+    }
+
+    .preview-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 120;
+      width: calc(100% - 28px);
+      max-width: 400px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: var(--primary);
+      color: #FFFFFF;
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-md);
+      text-align: center;
+      animation: fadeSlide 0.18s ease;
+    }
+
+    .toast.error {
+      background: var(--expense);
+    }
+
+    .toast.warn {
+      background: #8A5300;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .text-expense { color: var(--expense); }
+    .text-income { color: var(--income); }
+    .text-saving { color: var(--saving); }
+    .text-primary { color: var(--primary); }
+    .text-muted { color: var(--text-muted); }
+    .fw-700 { font-weight: 700; }
+    .small { font-size: 12px; }
+    .mt-8 { margin-top: 8px; }
+    .mt-12 { margin-top: 12px; }
+    .mb-0 { margin-bottom: 0; }
+    .mb-8 { margin-bottom: 8px; }
+    .flex-between {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .cat-bar-item {
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .cat-bar-item:last-child { border-bottom: none; }
+    .tpl-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      background: #FAFBF9;
+    }
+    .backup-btn-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path>
+            <path d="M9 8h6"></path>
+            <path d="M9 12h4"></path>
+          </svg>
+        </div>
+        <div class="brand-title">สมุดรับจ่าย</div>
+      </div>
+      <div class="header-actions">
+        <div id="storageBadge" class="storage-badge" title="สถานะการจัดเก็บข้อมูล">
+          <span class="storage-dot"></span>
+          <span id="storageBadgeText">พร้อมบันทึก</span>
+        </div>
+        <button id="toggleHideBtn" class="icon-btn" type="button" aria-label="ซ่อนหรือแสดงยอดเงิน" title="ซ่อน/แสดงยอดเงิน">
+          <span id="toggleHideIcon"></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Storage Warning Banner -->
+    <div id="storageWarnBanner" class="banner warn hidden">
+      <span>⚠️</span>
+      <div id="storageWarnText"></div>
+    </div>
+
+    <!-- Main Content -->
+    <main>
+      <!-- TAB 1: จดรายการ -->
+      <section id="tab-record" class="tab-pane active" aria-label="จดรายการ">
+        <div class="card card-hero">
+          <div class="hero-top">
+            <div class="hero-label">
+              <span>เงินเหลือพร้อมใช้</span>
+              <span class="hero-month-nav">
+                <button type="button" class="hero-month-btn" id="heroPrevMonth" aria-label="เดือนก่อนหน้า">‹</button>
+                <strong id="heroMonthLabel" style="min-width:52px;text-align:center;"></strong>
+                <button type="button" class="hero-month-btn" id="heroNextMonth" aria-label="เดือนถัดไป">›</button>
+              </span>
+              <button type="button" class="hero-month-reset hidden" id="heroThisMonthBtn">เดือนนี้</button>
+            </div>
+            <button id="heroHideBtn" class="icon-btn-sm" type="button" aria-label="ซ่อนหรือแสดงยอดเงิน">
+              <span id="heroHideIcon"></span>
+            </button>
+          </div>
+          <div id="heroLeftover" class="hero-amount">0 ฿</div>
+          <div class="hero-grid">
+            <div>
+              <div class="hero-stat-label">รายรับ</div>
+              <div id="heroIncome" class="hero-stat-val">0 ฿</div>
+            </div>
+            <div>
+              <div class="hero-stat-label">รายจ่าย</div>
+              <div id="heroExpense" class="hero-stat-val">0 ฿</div>
+            </div>
+            <div>
+              <div class="hero-stat-label">หักออม</div>
+              <div id="heroSaving" class="hero-stat-val">0 ฿</div>
+            </div>
+          </div>
+          <div class="hero-foot">
+            <span class="hero-pill">สัดส่วนออม <strong id="heroSaveRate">—</strong></span>
+            <span id="heroDailyPill" class="hero-pill">เฉลี่ย/วัน <strong id="heroDailyVal">0 ฿</strong></span>
+          </div>
+        </div>
+
+        <!-- Edit Mode Banner -->
+        <div id="editModeBanner" class="banner info hidden" style="margin:0 0 12px;">
+          <span>✏️</span>
+          <div style="flex:1;">
+            <strong>กำลังแก้ไขรายการ...</strong>
+            <div id="editModeDetail" class="small"></div>
+          </div>
+        </div>
+
+        <!-- Entry Form Card -->
+        <div class="card">
+          <div class="segmented" id="typeToggle">
+            <button type="button" class="seg-btn active" data-type="expense">รายจ่าย</button>
+            <button type="button" class="seg-btn" data-type="income">รายรับ</button>
+            <button type="button" class="seg-btn" data-type="saving">ออม/ลงทุน</button>
+          </div>
+
+          <div class="amount-box" id="amountBox" data-type="expense">
+            <div class="amount-expr" id="amountExpr"></div>
+            <div class="amount-main-row">
+              <span class="amount-currency">บาท</span>
+              <input id="amountDisplay" class="amount-display expense" type="text" inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false" value="0" aria-label="จำนวนเงิน (พิมพ์หรือใช้แป้นตัวเลขได้ เช่น 40+66)" />
+            </div>
+          </div>
+
+          <div class="section-label">
+            <span>หมวดหมู่</span>
+            <span id="selectedCategoryLabel" class="small text-primary fw-700"></span>
+          </div>
+          <div class="chip-group" id="categoryChips"></div>
+
+          <div class="section-label mt-12">
+            <span>โน้ต (ไม่บังคับ)</span>
+          </div>
+          <input id="noteInput" class="input" type="text" placeholder="เช่น กาแฟเช้า, ค่าน้ำมัน, เก็บเข้ากองทุน..." maxlength="160" />
+
+          <div class="section-label mt-12">
+            <span>วันที่บันทึก: <strong id="selectedDateThai" class="text-primary"></strong></span>
+            <span id="dateStatusBadge" class="badge backdate hidden">บันทึกย้อนหลัง</span>
+          </div>
+          <div class="date-row">
+            <button type="button" id="dateTodayBtn" class="date-quick-btn active">วันนี้</button>
+            <button type="button" id="dateYesterdayBtn" class="date-quick-btn">เมื่อวาน</button>
+            <div class="date-picker-wrap">
+              <input id="datePickerInput" type="date" aria-label="เลือกวันเอง" />
+            </div>
+          </div>
+
+          <!-- Big Keypad -->
+          <div class="keypad" id="keypad">
+            <button type="button" class="key" data-key="7">7</button>
+            <button type="button" class="key" data-key="8">8</button>
+            <button type="button" class="key" data-key="9">9</button>
+            <button type="button" class="key back" data-key="back" aria-label="ลบทีละตัว">⌫</button>
+
+            <button type="button" class="key" data-key="4">4</button>
+            <button type="button" class="key" data-key="5">5</button>
+            <button type="button" class="key" data-key="6">6</button>
+            <button type="button" class="key op" data-key="+">+</button>
+
+            <button type="button" class="key" data-key="1">1</button>
+            <button type="button" class="key" data-key="2">2</button>
+            <button type="button" class="key" data-key="3">3</button>
+            <button type="button" class="key eq" data-key="=">=</button>
+
+            <button type="button" class="key" data-key="00">00</button>
+            <button type="button" class="key" data-key="0">0</button>
+            <button type="button" class="key" data-key=".">.</button>
+          </div>
+
+          <div class="mt-12">
+            <button type="button" id="saveTxBtn" class="btn btn-expense" disabled>บันทึก</button>
+            <button type="button" id="cancelEditBtn" class="btn btn-outline mt-8 hidden">ยกเลิกการแก้ไข</button>
+            <button type="button" id="clearEntryBtn" class="btn btn-text">ล้างค่า</button>
+          </div>
+        </div>
+
+        <!-- Recent 5 Transactions -->
+        <div class="card">
+          <div class="card-title-row">
+            <h2 class="card-title">รายการล่าสุด 5 รายการ</h2>
+            <button type="button" class="btn-xs" id="goHistoryFromHome">ดูทั้งหมด</button>
+          </div>
+          <div id="recentTxList" class="tx-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: หักออม -->
+      <section id="tab-saving" class="tab-pane" aria-label="หักออมและแผนเงินเหลือ">
+        <div class="month-bar">
+          <button type="button" class="month-nav-btn" id="savingPrevMonth" aria-label="เดือนก่อนหน้า">‹</button>
+          <div class="month-bar-label" id="savingMonthLabel"></div>
+          <button type="button" class="month-today-btn" id="savingThisMonth">เดือนนี้</button>
+          <button type="button" class="month-nav-btn" id="savingNextMonth" aria-label="เดือนถัดไป">›</button>
+        </div>
+
+        <!-- Leftover / Month Equation Card -->
+        <div class="card">
+          <div class="card-title-row">
+            <h2 class="card-title">เงินเหลือ / เดือน</h2>
+            <span id="savingPlanStatusBadge" class="badge neutral"></span>
+          </div>
+          <div class="eq-box" id="savingEquationBox"></div>
+          <div class="flex-between small">
+            <span class="text-muted">เทียบกับแผนหักออมเดือนนี้</span>
+            <strong id="savingVsPlanText">—</strong>
+          </div>
+          <div class="flex-between small mt-8">
+            <span class="text-muted">เงินเหลือสะสมจริงรวมทุกเดือน</span>
+            <strong id="savingAllTimeLeftover" class="text-primary">0 ฿</strong>
+          </div>
+        </div>
+
+        <!-- Pay Yourself First Plan -->
+        <div class="card">
+          <div class="card-title-row">
+            <div>
+              <h2 class="card-title">ตั้งแผนหักออมประจำเดือน</h2>
+              <div class="card-subtitle">Pay Yourself First แยกตามกระปุกออม/ลงทุน</div>
+            </div>
+          </div>
+          <div id="savingBucketsList"></div>
+          <div id="savingAppliedWarn" class="banner warn hidden" style="margin:8px 0 10px;">
+            <span>⚠️</span>
+            <div>เดือนนี้คุณเคยกดหักออมตามแผนไปแล้ว หากต้องการเพิ่มเฉพาะส่วนที่ขาดสามารถกดเลือกได้ในหน้าพรีวิว</div>
+          </div>
+          <button type="button" class="btn btn-saving" id="applySavingPlanBtn">หักออมตามแผนเข้าเดือนนี้</button>
+        </div>
+
+        <!-- Recurring Templates -->
+        <div class="card">
+          <div class="card-title-row">
+            <div>
+              <h2 class="card-title">เทมเพลตรายการประจำเดือน</h2>
+              <div class="card-subtitle">เช่น เงินเดือน, บิล/ค่าเช่า, ประกัน, ค่าเสื่อม</div>
+            </div>
+            <button type="button" class="btn-xs" id="addTemplateBtn">+ เพิ่ม</button>
+          </div>
+          <div class="banner info" style="margin:0 0 10px;">
+            <span>ℹ️</span>
+            <div>ระบบไม่ได้ลงรายการให้เองอัตโนมัติ ผู้ใช้ต้องมากดยืนยันเองเมื่อขึ้นเดือนใหม่</div>
+          </div>
+          <div id="recurringList"></div>
+          <button type="button" class="btn btn-primary mt-8" id="applyRecurringBtn">ลงรายการประจำเดือนนี้</button>
+        </div>
+      </section>
+
+      <!-- TAB 3: ประวัติ -->
+      <section id="tab-history" class="tab-pane" aria-label="ประวัติรายการ">
+        <div class="month-bar">
+          <button type="button" class="month-nav-btn" id="historyPrevMonth" aria-label="เดือนก่อนหน้า">‹</button>
+          <div class="month-bar-label" id="historyMonthLabel"></div>
+          <button type="button" class="month-today-btn" id="historyThisMonth">เดือนนี้</button>
+          <button type="button" class="month-nav-btn" id="historyNextMonth" aria-label="เดือนถัดไป">›</button>
+        </div>
+
+        <button type="button" class="btn btn-primary mb-8" id="historyAddBackdateBtn">+ บันทึกย้อนหลังในเดือนนี้</button>
+
+        <div class="card">
+          <input id="historySearchInput" class="input" type="search" placeholder="ค้นหาจากโน้ตหรือชื่อหมวด..." />
+          <div class="segmented cols-4 mt-8" id="historyFilterToggle">
+            <button type="button" class="seg-btn active" data-filter="all">ทั้งหมด</button>
+            <button type="button" class="seg-btn" data-filter="expense">รายจ่าย</button>
+            <button type="button" class="seg-btn" data-filter="income">รายรับ</button>
+            <button type="button" class="seg-btn" data-filter="saving">ออม</button>
+          </div>
+        </div>
+
+        <div id="historyGroupedList"></div>
+      </section>
+
+      <!-- TAB 4: สรุป -->
+      <section id="tab-summary" class="tab-pane" aria-label="สรุปย้อนหลังและจัดการข้อมูล">
+        <div class="card">
+          <div class="segmented cols-4" id="summaryModeToggle">
+            <button type="button" class="seg-btn active" data-mode="month">รายเดือน</button>
+            <button type="button" class="seg-btn" data-mode="6m">6 เดือน</button>
+            <button type="button" class="seg-btn" data-mode="12m">12 เดือน</button>
+            <button type="button" class="seg-btn" data-mode="year">รายปี</button>
+          </div>
+        </div>
+
+        <div class="month-bar" id="summaryPeriodBar">
+          <button type="button" class="month-nav-btn" id="summaryPrevBtn" aria-label="ช่วงก่อนหน้า">‹</button>
+          <div class="month-bar-label" id="summaryPeriodLabel"></div>
+          <button type="button" class="month-today-btn" id="summaryCurrentBtn">ปัจจุบัน</button>
+          <button type="button" class="month-nav-btn" id="summaryNextBtn" aria-label="ช่วงถัดไป">›</button>
+        </div>
+
+        <!-- 5 Metrics Summary -->
+        <div class="card">
+          <div class="card-title-row">
+            <h2 class="card-title">ภาพรวม <span id="summaryRangeTitle"></span></h2>
+          </div>
+          <div class="stat-grid-2" id="summaryMetricsGrid"></div>
+        </div>
+
+        <!-- Month over Month Comparison (Month mode only) -->
+        <div class="card" id="momCompareCard">
+          <h2 class="card-title mb-8">เทียบกับเดือนก่อนหน้า</h2>
+          <div id="momCompareContent"></div>
+        </div>
+
+        <!-- Retrospective Chart & Table -->
+        <div class="card">
+          <h2 class="card-title">สรุปย้อนหลัง: เงินเหลือ / เดือน</h2>
+          <div class="card-subtitle">เปรียบเทียบรายรับ รายจ่าย และออม/ลงทุน (แตะแถวตารางเพื่อดูเดือนนั้น)</div>
+          <div class="chart-wrap mt-8" id="retroChartWrap"></div>
+          <div class="chart-legend">
+            <span class="legend-item"><span class="legend-dot" style="background:var(--income);"></span>รายรับ</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--expense);"></span>รายจ่าย</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--saving);"></span>ออม/ลงทุน</span>
+          </div>
+          <div class="table-wrap" id="retroTableWrap"></div>
+        </div>
+
+        <!-- Historical Highlights -->
+        <div class="card">
+          <h2 class="card-title mb-8">ไฮไลต์ย้อนหลังทั้งหมด</h2>
+          <div class="stat-grid-2" id="highlightsGrid"></div>
+        </div>
+
+        <!-- Category Breakdown -->
+        <div class="card">
+          <div class="card-title-row">
+            <h2 class="card-title">สรุปแยกตามหมวดหมู่</h2>
+          </div>
+          <div class="segmented" id="catBreakdownToggle">
+            <button type="button" class="seg-btn active" data-type="expense">รายจ่าย</button>
+            <button type="button" class="seg-btn" data-type="income">รายรับ</button>
+            <button type="button" class="seg-btn" data-type="saving">ออม/ลงทุน</button>
+          </div>
+          <div id="catBreakdownList" class="mt-8"></div>
+        </div>
+
+        <!-- Copy Summary Text -->
+        <div class="card">
+          <h2 class="card-title mb-8">คัดลอกสรุปเป็นข้อความ</h2>
+          <div class="card-subtitle mb-8">สรุปยอดรับ จ่าย ออม เงินเหลือ/เดือน และ 3 หมวดใช้จ่ายสูงสุด</div>
+          <button type="button" class="btn btn-primary" id="copySummaryBtn">คัดลอกสรุปเป็นข้อความ</button>
+        </div>
+
+        <!-- Category Management -->
+        <div class="card">
+          <h2 class="card-title mb-8">จัดการหมวดหมู่</h2>
+          <div class="segmented" id="catManageToggle">
+            <button type="button" class="seg-btn active" data-type="expense">รายจ่าย</button>
+            <button type="button" class="seg-btn" data-type="income">รายรับ</button>
+            <button type="button" class="seg-btn" data-type="saving">ออม/ลงทุน</button>
+          </div>
+          <div id="catManageList" class="mt-8"></div>
+          <div class="add-row">
+            <input id="newCategoryInput" class="input" type="text" placeholder="ชื่อหมวดหมู่ใหม่..." maxlength="40" />
+            <button type="button" class="btn btn-primary btn-sm" id="addCategoryBtn">เพิ่ม</button>
+          </div>
+        </div>
+
+        <!-- Backup & Data Management -->
+        <div class="card">
+          <h2 class="card-title mb-8">สำรองและจัดการข้อมูล</h2>
+          <div id="backupStatusBox" class="eq-box small"></div>
+          <div id="backupRemindBanner" class="banner warn hidden" style="margin:0 0 10px;">
+            <span>⏰</span>
+            <div>มีรายการใหม่และไม่ได้สำรองไฟล์ JSON มานานเกิน 7 วัน แนะนำให้กด Export JSON เก็บไว้ค่ะ</div>
+          </div>
+          <div class="backup-btn-stack">
+            <button type="button" class="btn btn-outline" id="exportCsvBtn">Export CSV (เปิดใน Excel/Sheets ไทยได้)</button>
+            <button type="button" class="btn btn-primary" id="exportJsonBtn">Export JSON (สำรองข้อมูลทั้งหมด)</button>
+            <button type="button" class="btn btn-outline" id="importJsonBtn">Import JSON (กู้คืน/รวมข้อมูล)</button>
+            <input type="file" id="importFileInput" accept=".json,application/json" class="hidden" />
+            <button type="button" class="btn btn-danger-outline" id="clearAllDataBtn">ล้างข้อมูลทั้งหมด</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav" aria-label="เมนูหลัก">
+      <button type="button" class="nav-btn active" data-tab="record">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 20h9"></path>
+          <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+        </svg>
+        <span>จดรายการ</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="saving">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.7-1 2-2h2v-4h-2c0-1-.5-1.5-1-2V5Z"></path>
+          <path d="M2 9.1C2 7.4 3.4 6 5.1 6"></path>
+        </svg>
+        <span>หักออม</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="history">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"></circle>
+          <path d="M12 7v5l3 2"></path>
+        </svg>
+        <span>ประวัติ</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="summary">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 3v18h18"></path>
+          <path d="M7 16v-5"></path>
+          <path d="M12 16V8"></path>
+          <path d="M17 16v-3"></path>
+        </svg>
+        <span>สรุป</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- Modal Root -->
+  <div id="modalRoot" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-sheet" id="modalSheet"></div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* ================= CONSTANTS ================= */
+      const STORAGE_KEY = 'samud_rabjai_v2';
+      const THAI_MONTHS_SHORT = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+      const THAI_DAYS_SHORT = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+
+      const TYPE_META = {
+        expense: { label: 'รายจ่าย', color: '#B83B2E', sign: '−' },
+        income: { label: 'รายรับ', color: '#1F7A5A', sign: '+' },
+        saving: { label: 'ออม/ลงทุน', color: '#1F6E78', sign: '→' }
+      };
+
+      const DEFAULT_CATEGORIES = {
+        expense: [
+          'อาหาร/เครื่องดื่ม',
+          'เดินทาง',
+          'ของใช้',
+          'บิล/ค่าเช่า',
+          'ประกัน',
+          'ค่าเสื่อม/ซ่อมบำรุง',
+          'สุขภาพ',
+          'บันเทิง',
+          'ครอบครัว/ของขวัญ',
+          'อื่นๆ'
+        ],
+        income: [
+          'เงินเดือน',
+          'รายได้เสริม/ค่าคอมฯ',
+          'ดอกเบี้ย/ปันผล',
+          'คืนเงิน/อื่นๆ'
+        ],
+        saving: [
+          'เงินสำรองฉุกเฉิน',
+          'กองทุน/หุ้น/ETF',
+          'ทองคำ',
+          'เป้าหมายระยะสั้น'
+        ]
+      };
+
+      const SVG_EYE_OPEN = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+      const SVG_EYE_CLOSED = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"></path><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"></path><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"></path><line x1="2" x2="22" y1="2" y2="22"></line></svg>';
+
+      /* ================= HELPERS (DATE, MATH, SAFE EVAL) ================= */
+      const r2 = (n) => {
+        const val = Math.round((Number(n) || 0) * 100) / 100;
+        return Object.is(val, -0) ? 0 : val;
+      };
+
+      const pad2 = (n) => String(n).padStart(2, '0');
+
+      const getTodayKey = () => {
+        const d = new Date();
+        return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+      };
+
+      const getYesterdayKey = () => {
+        const d = new Date();
+        d.setDate(d.getDate() - 1);
+        return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+      };
+
+      const getCurrentMonthKey = () => {
+        const d = new Date();
+        return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
+      };
+
+      const getCurrentYear = () => new Date().getFullYear();
+
+      const parseDateKey = (dateStr) => {
+        if (!dateStr || typeof dateStr !== 'string') return null;
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr.trim());
+        if (!m) return null;
+        const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+        const dt = new Date(y, mo - 1, d);
+        if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return null;
+        return dt;
+      };
+
+      const formatDateThaiShort = (dateStr) => {
+        const dt = parseDateKey(dateStr);
+        if (!dt) return dateStr || '—';
+        const be2 = String(dt.getFullYear() + 543).slice(-2);
+        return `${dt.getDate()} ${THAI_MONTHS_SHORT[dt.getMonth()]} ${be2}`;
+      };
+
+      const formatDateThaiWithDay = (dateStr) => {
+        const dt = parseDateKey(dateStr);
+        if (!dt) return dateStr || '—';
+        return `${THAI_DAYS_SHORT[dt.getDay()]} ${formatDateThaiShort(dateStr)}`;
+      };
+
+      const formatMonthThaiShort = (monthKey) => {
+        const m = /^(\d{4})-(\d{2})$/.exec(monthKey || '');
+        if (!m) return monthKey || '—';
+        const y = Number(m[1]);
+        const mo = Number(m[2]) - 1;
+        const be2 = String(y + 543).slice(-2);
+        return `${THAI_MONTHS_SHORT[mo]} ${be2}`;
+      };
+
+      const shiftMonthKey = (monthKey, delta) => {
+        const [y, mo] = monthKey.split('-').map(Number);
+        const d = new Date(y, mo - 1 + delta, 1);
+        return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
+      };
+
+      const getDaysInMonth = (monthKey) => {
+        const [y, mo] = monthKey.split('-').map(Number);
+        return new Date(y, mo, 0).getDate();
+      };
+
+      const formatTimeHHMM = (isoOrDate) => {
+        const d = isoOrDate ? new Date(isoOrDate) : new Date();
+        if (Number.isNaN(d.getTime())) return '—';
+        return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+      };
+
+      const formatDateTimeThai = (isoStr) => {
+        if (!isoStr) return 'ยังไม่เคย';
+        const d = new Date(isoStr);
+        if (Number.isNaN(d.getTime())) return '—';
+        const dateKey = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+        return `${formatDateThaiShort(dateKey)} ${formatTimeHHMM(d)} น.`;
+      };
+
+      const formatNum = (n, showSign = false) => {
+        const val = r2(n);
+        const absVal = Math.abs(val);
+        const hasFraction = Math.abs(absVal - Math.round(absVal)) > 0.0001;
+        const formatted = absVal.toLocaleString('th-TH', {
+          minimumFractionDigits: hasFraction ? 2 : 0,
+          maximumFractionDigits: 2
+        });
+        if (val < 0) return `−${formatted}`;
+        if (showSign && val > 0) return `+${formatted}`;
+        return formatted;
+      };
+
+      const formatMoney = (n, showSign = false) => {
+        if (ui.hideAmounts) return '••• ฿';
+        return `${formatNum(n, showSign)} ฿`;
+      };
+
+      const formatPct = (num, denom) => {
+        if (!denom || denom <= 0) return '—';
+        const pct = r2((num / denom) * 100);
+        const hasFrac = Math.abs(pct - Math.round(pct)) > 0.001;
+        return `${pct.toLocaleString('th-TH', { minimumFractionDigits: hasFrac ? 1 : 0, maximumFractionDigits: 1 })}%`;
+      };
+
+      const escapeHtml = (str) => String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+      const generateId = (prefix = 'tx') => `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
+      // Safe addition expression evaluator (NO eval)
+      const evalSumExpr = (expr) => {
+        if (!expr || typeof expr !== 'string') return 0;
+        const parts = expr.split('+');
+        const total = parts.reduce((acc, part) => {
+          const clean = part.trim();
+          if (!clean || clean === '.') return acc;
+          const num = parseFloat(clean);
+          return Number.isFinite(num) && num >= 0 ? acc + num : acc;
+        }, 0);
+        return r2(total);
+      };
+
+      const sanitizeExprInput = (raw) => {
+        const cleaned = String(raw || '').replace(/[^0-9.+]/g, '');
+        if (!cleaned) return '0';
+        const rawParts = cleaned.split('+');
+        const out = [];
+        for (let i = 0; i < rawParts.length; i++) {
+          let seg = rawParts[i];
+          // keep only first dot
+          const dotIdx = seg.indexOf('.');
+          if (dotIdx >= 0) {
+            const intP = seg.slice(0, dotIdx).slice(0, 10);
+            const decP = seg.slice(dotIdx + 1).replace(/\./g, '').slice(0, 2);
+            const normInt = intP === '' ? '0' : (intP.replace(/^0+(?=\d)/, '') || '0');
+            seg = `${normInt}.${decP}`;
+          } else {
+            seg = seg.slice(0, 10);
+            if (seg !== '') seg = seg.replace(/^0+(?=\d)/, '') || '0';
+          }
+          // avoid empty leading segment or consecutive '+'
+          if (seg === '' && (i === 0 || i < rawParts.length - 1)) continue;
+          out.push(seg);
+        }
+        return out.length ? out.join('+') : '0';
+      };
+
+      const updateAmountUI = (skipInputValue = false) => {
+        const amountBox = document.getElementById('amountBox');
+        if (amountBox) amountBox.dataset.type = ui.entryType;
+        const amountInput = document.getElementById('amountDisplay');
+        if (amountInput) {
+          amountInput.className = `amount-display ${ui.entryType}`;
+          if (!skipInputValue) {
+            amountInput.value = formatExprLive(ui.entryExpr);
+          }
+        }
+        const hasPlus = ui.entryExpr.includes('+');
+        const evalVal = evalSumExpr(ui.entryExpr);
+        const exprEl = document.getElementById('amountExpr');
+        if (exprEl) {
+          exprEl.textContent = hasPlus ? `รวม = ${formatNum(evalVal)} ฿` : '';
+        }
+        const saveBtn = document.getElementById('saveTxBtn');
+        if (saveBtn) {
+          saveBtn.className = `btn btn-${ui.entryType}`;
+          saveBtn.disabled = !(evalVal > 0);
+        }
+      };
+
+      const formatExprLive = (expr) => {
+        if (!expr || expr === '0') return '0';
+        return expr.split('+').map((seg) => {
+          if (seg === '') return '';
+          const dotIdx = seg.indexOf('.');
+          const intPart = dotIdx >= 0 ? seg.slice(0, dotIdx) : seg;
+          const decPart = dotIdx >= 0 ? seg.slice(dotIdx) : '';
+          const intNum = parseInt(intPart || '0', 10);
+          const intFormatted = Number.isFinite(intNum) ? intNum.toLocaleString('th-TH') : '0';
+          return intFormatted + decPart;
+        }).join(' + ');
+      };
+
+      /* ================= STATE & STORAGE ================= */
+      const createEmptyData = () => ({
+        version: 2,
+        transactions: [],
+        customCategories: { expense: [], income: [], saving: [] },
+        savingPlans: {}, // { [categoryName]: { mode: 'amount' | 'percent', value: number } }
+        recurringTemplates: [], // [{ id, type, category, amount, note, dayOfMonth }]
+        appliedSavingMonths: {}, // { [YYYY-MM]: true }
+        lastSavedAt: null,
+        lastJsonExportAt: null,
+        lastDataChangeAt: null,
+        hideAmounts: false
+      });
+
+      let storageAvailable = true;
+      let storageLabel = 'localStorage ในเครื่อง';
+      let storageErrorMsg = '';
+      let data = createEmptyData();
+
+      const ui = {
+        activeTab: 'record',
+        hideAmounts: false,
+        // Tab 1 Record
+        entryType: 'expense',
+        entryCategory: DEFAULT_CATEGORIES.expense[0],
+        entryExpr: '0',
+        entryNote: '',
+        entryDate: getTodayKey(),
+        editingId: null,
+        // Tab 2 Saving
+        savingMonth: getCurrentMonthKey(),
+        // Tab 3 History
+        historyMonth: getCurrentMonthKey(),
+        historySearch: '',
+        historyFilter: 'all',
+        // Tab 4 Summary
+        summaryMode: 'month', // month | 6m | 12m | year
+        summaryMonth: getCurrentMonthKey(),
+        summaryYear: getCurrentYear(),
+        catBreakdownType: 'expense',
+        catManageType: 'expense'
+      };
+
+      const checkLocalStorage = () => {
+        try {
+          const testKey = '__samud_test__';
+          window.localStorage.setItem(testKey, '1');
+          window.localStorage.removeItem(testKey);
+          return true;
+        } catch (err) {
+          return false;
+        }
+      };
+
+      const normalizeLoadedData = (raw) => {
+        const base = createEmptyData();
+        if (!raw || typeof raw !== 'object') return base;
+
+        // Support array-only backup
+        if (Array.isArray(raw)) {
+          base.transactions = sanitizeTransactions(raw);
+          return base;
+        }
+
+        if (Array.isArray(raw.transactions)) {
+          base.transactions = sanitizeTransactions(raw.transactions);
+        }
+
+        if (raw.customCategories && typeof raw.customCategories === 'object') {
+          ['expense', 'income', 'saving'].forEach((t) => {
+            if (Array.isArray(raw.customCategories[t])) {
+              base.customCategories[t] = [...new Set(
+                raw.customCategories[t]
+                  .map((x) => String(x || '').trim())
+                  .filter((x) => x && !DEFAULT_CATEGORIES[t].includes(x))
+              )];
+            }
+          });
+        }
+
+        if (raw.savingPlans && typeof raw.savingPlans === 'object') {
+          Object.keys(raw.savingPlans).forEach((k) => {
+            const p = raw.savingPlans[k];
+            if (p && typeof p === 'object') {
+              base.savingPlans[k] = {
+                mode: p.mode === 'percent' ? 'percent' : 'amount',
+                value: r2(Math.max(0, Number(p.value) || 0))
+              };
+            }
+          });
+        }
+
+        if (Array.isArray(raw.recurringTemplates)) {
+          base.recurringTemplates = raw.recurringTemplates
+            .filter((tpl) => tpl && typeof tpl === 'object' && ['expense', 'income', 'saving'].includes(tpl.type) && tpl.category)
+            .map((tpl) => ({
+              id: String(tpl.id || generateId('tpl')),
+              type: tpl.type,
+              category: String(tpl.category).trim(),
+              amount: r2(Math.max(0, Number(tpl.amount) || 0)),
+              note: String(tpl.note || '').trim(),
+              dayOfMonth: Math.min(31, Math.max(1, parseInt(tpl.dayOfMonth, 10) || 1))
+            }));
+        }
+
+        if (raw.appliedSavingMonths && typeof raw.appliedSavingMonths === 'object') {
+          base.appliedSavingMonths = { ...raw.appliedSavingMonths };
+        }
+
+        base.lastSavedAt = raw.lastSavedAt || null;
+        base.lastJsonExportAt = raw.lastJsonExportAt || null;
+        base.lastDataChangeAt = raw.lastDataChangeAt || null;
+        base.hideAmounts = Boolean(raw.hideAmounts);
+        return base;
+      };
+
+      const sanitizeTransactions = (list) => {
+        return list
+          .filter((tx) => tx && typeof tx === 'object')
+          .map((tx) => {
+            const type = ['expense', 'income', 'saving'].includes(tx.type) ? tx.type : 'expense';
+            const date = parseDateKey(tx.date) ? tx.date : getTodayKey();
+            const amount = r2(Math.max(0, Number(tx.amount) || 0));
+            const category = String(tx.category || 'อื่นๆ').trim() || 'อื่นๆ';
+            return {
+              id: String(tx.id || generateId('tx')),
+              type,
+              category,
+              amount,
+              note: String(tx.note || '').trim(),
+              date,
+              createdAt: tx.createdAt || new Date().toISOString(),
+              updatedAt: tx.updatedAt || null,
+              source: tx.source || null
+            };
+          })
+          .filter((tx) => tx.amount > 0);
+      };
+
+      const loadData = () => {
+        storageAvailable = checkLocalStorage();
+        if (!storageAvailable) {
+          storageLabel = 'บันทึกถาวรไม่ได้';
+          storageErrorMsg = 'สภาพแวดล้อมนี้ปิดกั้นการบันทึกข้อมูลถาวร (localStorage) กรุณาใช้ปุ่ม Export JSON เพื่อสำรองข้อมูลก่อนปิดหน้าเว็บค่ะ';
+          return;
+        }
+        try {
+          const rawStr = window.localStorage.getItem(STORAGE_KEY);
+          if (rawStr) {
+            const parsed = JSON.parse(rawStr);
+            data = normalizeLoadedData(parsed);
+            ui.hideAmounts = Boolean(data.hideAmounts);
+          }
+        } catch (err) {
+          storageErrorMsg = 'ไม่สามารถอ่านข้อมูลเดิมที่บันทึกไว้ได้ เริ่มต้นด้วยข้อมูลว่างค่ะ';
+          data = createEmptyData();
+        }
+      };
+
+      const saveData = (markDataChange = true) => {
+        const nowIso = new Date().toISOString();
+        data.lastSavedAt = nowIso;
+        data.hideAmounts = ui.hideAmounts;
+        if (markDataChange) data.lastDataChangeAt = nowIso;
+
+        if (!storageAvailable) {
+          updateStorageUI();
+          return false;
+        }
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+          storageErrorMsg = '';
+          updateStorageUI();
+          return true;
+        } catch (err) {
+          storageAvailable = false;
+          storageErrorMsg = 'บันทึกข้อมูลถาวรไม่สำเร็จ (พื้นที่เต็มหรือถูกจำกัด) กรุณากด Export JSON เพื่อสำรองข้อมูลค่ะ';
+          updateStorageUI();
+          return false;
+        }
+      };
+
+      const updateStorageUI = () => {
+        const badge = document.getElementById('storageBadge');
+        const text = document.getElementById('storageBadgeText');
+        const warnBanner = document.getElementById('storageWarnBanner');
+        const warnText = document.getElementById('storageWarnText');
+
+        if (!storageAvailable || storageErrorMsg) {
+          badge.classList.add('warn');
+          text.textContent = 'ไม่บันทึกถาวร';
+          warnBanner.classList.remove('hidden');
+          warnText.textContent = storageErrorMsg || 'เบราว์เซอร์ไม่อนุญาตให้บันทึกข้อมูลถาวร กรุณา Export JSON เก็บไว้ค่ะ';
+        } else {
+          badge.classList.remove('warn');
+          if (data.lastSavedAt) {
+            text.textContent = `บันทึกแล้ว ${formatTimeHHMM(data.lastSavedAt)} น.`;
+          } else {
+            text.textContent = 'พร้อมบันทึก';
+          }
+          warnBanner.classList.add('hidden');
+        }
+      };
+
+      /* ================= CATEGORIES & AGGREGATIONS ================= */
+      const getCategoriesForType = (type) => {
+        const defaults = DEFAULT_CATEGORIES[type] || [];
+        const custom = (data.customCategories && data.customCategories[type]) || [];
+        return [...defaults, ...custom];
+      };
+
+      const isDefaultCategory = (type, name) => (DEFAULT_CATEGORIES[type] || []).includes(name);
+
+      const getTransactionsByMonth = (monthKey) => {
+        return data.transactions.filter((tx) => tx.date && tx.date.startsWith(monthKey));
+      };
+
+      const calcTotals = (txs) => {
+        let income = 0, expense = 0, saving = 0;
+        txs.forEach((tx) => {
+          if (tx.type === 'income') income += tx.amount;
+          else if (tx.type === 'expense') expense += tx.amount;
+          else if (tx.type === 'saving') saving += tx.amount;
+        });
+        income = r2(income);
+        expense = r2(expense);
+        saving = r2(saving);
+        const leftover = r2(income - expense - saving);
+        const netWithSaving = r2(income - expense);
+        return { income, expense, saving, leftover, netWithSaving, count: txs.length };
+      };
+
+      const calcMonthStats = (monthKey) => {
+        const txs = getTransactionsByMonth(monthKey);
+        const totals = calcTotals(txs);
+        const curMonth = getCurrentMonthKey();
+        const daysInMonth = getDaysInMonth(monthKey);
+        let dailyMode = 'future';
+        let dailyValue = 0;
+        let daysRemaining = daysInMonth;
+
+        if (monthKey === curMonth) {
+          dailyMode = 'current';
+          const todayDay = new Date().getDate();
+          daysRemaining = Math.max(1, daysInMonth - todayDay + 1);
+          dailyValue = r2(totals.leftover / daysRemaining);
+        } else if (monthKey < curMonth) {
+          dailyMode = 'past';
+          dailyValue = r2(totals.expense / daysInMonth);
+        } else {
+          dailyMode = 'future';
+          dailyValue = r2(totals.leftover / daysInMonth);
+        }
+
+        return { ...totals, monthKey, daysInMonth, daysRemaining, dailyMode, dailyValue };
+      };
+
+      const calcSavingPlanTargets = (monthKey, income) => {
+        const savingCats = getCategoriesForType('saving');
+        const monthTxs = getTransactionsByMonth(monthKey).filter((tx) => tx.type === 'saving');
+        let totalTarget = 0;
+        let totalActual = 0;
+        const rows = savingCats.map((cat) => {
+          const plan = data.savingPlans[cat] || { mode: 'amount', value: 0 };
+          const target = plan.mode === 'percent'
+            ? r2((income * (Number(plan.value) || 0)) / 100)
+            : r2(Number(plan.value) || 0);
+          const actual = r2(monthTxs.filter((tx) => tx.category === cat).reduce((s, tx) => s + tx.amount, 0));
+          const allTime = r2(data.transactions
+            .filter((tx) => tx.type === 'saving' && tx.category === cat)
+            .reduce((s, tx) => s + tx.amount, 0));
+          const remaining = r2(Math.max(0, target - actual));
+          totalTarget += target;
+          totalActual += actual;
+          return { category: cat, plan, target, actual, allTime, remaining };
+        });
+        return { rows, totalTarget: r2(totalTarget), totalActual: r2(totalActual) };
+      };
+
+      const getAllActiveMonths = () => {
+        const set = new Set();
+        data.transactions.forEach((tx) => {
+          if (tx.date && tx.date.length >= 7) set.add(tx.date.slice(0, 7));
+        });
+        return [...set].sort();
+      };
+
+      /* ================= TOAST & MODAL ================= */
+      const showToast = (msg, variant = 'ok') => {
+        const container = document.getElementById('toastContainer');
+        const el = document.createElement('div');
+        el.className = `toast${variant === 'error' ? ' error' : variant === 'warn' ? ' warn' : ''}`;
+        el.textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.remove();
+        }, 2400);
+      };
+
+      const openModal = (html, onSetup) => {
+        const root = document.getElementById('modalRoot');
+        const sheet = document.getElementById('modalSheet');
+        sheet.innerHTML = html;
+        root.classList.remove('hidden');
+        if (typeof onSetup === 'function') onSetup(sheet);
+      };
+
+      const closeModal = () => {
+        const root = document.getElementById('modalRoot');
+        root.classList.add('hidden');
+        document.getElementById('modalSheet').innerHTML = '';
+      };
+
+      document.getElementById('modalRoot').addEventListener('click', (e) => {
+        if (e.target.id === 'modalRoot') closeModal();
+      });
+
+      const showConfirmModal = ({ title, message, confirmText = 'ยืนยัน', cancelText = 'ยกเลิก', danger = false, onConfirm }) => {
+        openModal(`
+          <h3 class="modal-title">${escapeHtml(title)}</h3>
+          <div class="modal-body">${message}</div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-outline" id="modalCancelBtn">${escapeHtml(cancelText)}</button>
+            <button type="button" class="btn ${danger ? 'btn-expense' : 'btn-primary'}" id="modalConfirmBtn">${escapeHtml(confirmText)}</button>
+          </div>
+        `, (sheet) => {
+          sheet.querySelector('#modalCancelBtn').addEventListener('click', closeModal);
+          sheet.querySelector('#modalConfirmBtn').addEventListener('click', () => {
+            closeModal();
+            if (typeof onConfirm === 'function') onConfirm();
+          });
+        });
+      };
+
+      /* ================= TAB SWITCHING ================= */
+      const switchTab = (tabName) => {
+        ui.activeTab = tabName;
+        document.querySelectorAll('.tab-pane').forEach((el) => {
+          el.classList.toggle('active', el.id === `tab-${tabName}`);
+        });
+        document.querySelectorAll('.nav-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.tab === tabName);
+        });
+        renderAll();
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      };
+
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      /* ================= HIDE / SHOW AMOUNTS ================= */
+      const toggleHideAmounts = () => {
+        ui.hideAmounts = !ui.hideAmounts;
+        saveData(false);
+        renderAll();
+        showToast(ui.hideAmounts ? 'ซ่อนยอดเงินแล้ว' : 'แสดงยอดเงินแล้ว');
+      };
+
+      document.getElementById('toggleHideBtn').addEventListener('click', toggleHideAmounts);
+      document.getElementById('heroHideBtn').addEventListener('click', toggleHideAmounts);
+
+      const renderEyeIcons = () => {
+        const icon = ui.hideAmounts ? SVG_EYE_CLOSED : SVG_EYE_OPEN;
+        document.getElementById('toggleHideIcon').innerHTML = icon;
+        document.getElementById('heroHideIcon').innerHTML = icon;
+      };
+
+      /* ================= TAB 1: RECORD RENDER & EVENTS ================= */
+      const renderRecordTab = () => {
+        const curMonth = getCurrentMonthKey();
+        const selectedMonth = parseDateKey(ui.entryDate) ? ui.entryDate.slice(0, 7) : curMonth;
+        const stats = calcMonthStats(selectedMonth);
+
+        document.getElementById('heroMonthLabel').textContent = formatMonthThaiShort(selectedMonth);
+        document.getElementById('heroThisMonthBtn').classList.toggle('hidden', selectedMonth === curMonth);
+        const leftoverEl = document.getElementById('heroLeftover');
+        leftoverEl.textContent = formatMoney(stats.leftover);
+        leftoverEl.classList.toggle('negative', stats.leftover < 0 && !ui.hideAmounts);
+        document.getElementById('heroIncome').textContent = formatMoney(stats.income);
+        document.getElementById('heroExpense').textContent = formatMoney(stats.expense);
+        document.getElementById('heroSaving').textContent = formatMoney(stats.saving);
+        document.getElementById('heroSaveRate').textContent = formatPct(stats.saving, stats.income);
+
+        const dailyPill = document.getElementById('heroDailyPill');
+        if (stats.dailyMode === 'current') {
+          if (stats.leftover < 0) {
+            dailyPill.classList.add('over');
+            dailyPill.innerHTML = `เกินงบแล้ว <strong>${escapeHtml(formatMoney(stats.leftover))}</strong>`;
+          } else {
+            dailyPill.classList.remove('over');
+            dailyPill.innerHTML = `เหลือใช้/วัน <strong>${escapeHtml(formatMoney(stats.dailyValue))}</strong>`;
+          }
+        } else if (stats.dailyMode === 'past') {
+          dailyPill.classList.remove('over');
+          dailyPill.innerHTML = `จ่ายจริง/วัน <strong>${escapeHtml(formatMoney(stats.dailyValue))}</strong>`;
+        } else {
+          if (stats.leftover < 0) {
+            dailyPill.classList.add('over');
+            dailyPill.innerHTML = `เกินงบแล้ว <strong>${escapeHtml(formatMoney(stats.leftover))}</strong>`;
+          } else {
+            dailyPill.classList.remove('over');
+            dailyPill.innerHTML = `เฉลี่ย/วันทั้งเดือน <strong>${escapeHtml(formatMoney(stats.dailyValue))}</strong>`;
+          }
+        }
+
+        // Edit mode banner
+        const editBanner = document.getElementById('editModeBanner');
+        const cancelEditBtn = document.getElementById('cancelEditBtn');
+        const saveBtn = document.getElementById('saveTxBtn');
+        if (ui.editingId) {
+          const orig = data.transactions.find((t) => t.id === ui.editingId);
+          editBanner.classList.remove('hidden');
+          document.getElementById('editModeDetail').textContent = orig
+            ? `${TYPE_META[orig.type].label} · ${orig.category} · ${formatDateThaiShort(orig.date)}`
+            : '';
+          cancelEditBtn.classList.remove('hidden');
+          saveBtn.textContent = 'บันทึกการแก้ไข';
+        } else {
+          editBanner.classList.add('hidden');
+          cancelEditBtn.classList.add('hidden');
+          saveBtn.textContent = 'บันทึก';
+        }
+
+        // Type toggle
+        document.querySelectorAll('#typeToggle .seg-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.type === ui.entryType);
+        });
+
+        // Amount box (lightweight update)
+        updateAmountUI(document.activeElement && document.activeElement.id === 'amountDisplay');
+
+        // Categories
+        const cats = getCategoriesForType(ui.entryType);
+        if (!cats.includes(ui.entryCategory)) {
+          ui.entryCategory = cats[0] || 'อื่นๆ';
+        }
+        document.getElementById('selectedCategoryLabel').textContent = ui.entryCategory;
+        const chipsEl = document.getElementById('categoryChips');
+        chipsEl.innerHTML = cats.map((cat) => {
+          const sel = cat === ui.entryCategory ? ` selected ${ui.entryType}` : '';
+          return `<button type="button" class="chip${sel}" data-cat="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`;
+        }).join('');
+
+        // Note
+        const noteInput = document.getElementById('noteInput');
+        if (document.activeElement !== noteInput) {
+          noteInput.value = ui.entryNote;
+        }
+
+        // Date
+        const todayKey = getTodayKey();
+        const yesterdayKey = getYesterdayKey();
+        document.getElementById('selectedDateThai').textContent = formatDateThaiShort(ui.entryDate);
+        document.getElementById('datePickerInput').value = ui.entryDate;
+        document.getElementById('dateTodayBtn').classList.toggle('active', ui.entryDate === todayKey);
+        document.getElementById('dateYesterdayBtn').classList.toggle('active', ui.entryDate === yesterdayKey);
+        const statusBadge = document.getElementById('dateStatusBadge');
+        if (ui.entryDate < todayKey) {
+          statusBadge.textContent = 'บันทึกย้อนหลัง';
+          statusBadge.classList.remove('hidden');
+        } else if (ui.entryDate > todayKey) {
+          statusBadge.textContent = 'บันทึกวันล่วงหน้า';
+          statusBadge.classList.remove('hidden');
+        } else {
+          statusBadge.classList.add('hidden');
+        }
+
+        // Recent 5 transactions
+        const recentList = [...data.transactions]
+          .sort((a, b) => {
+            if (b.date !== a.date) return b.date.localeCompare(a.date);
+            return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+          })
+          .slice(0, 5);
+        const recentEl = document.getElementById('recentTxList');
+        if (!recentList.length) {
+          recentEl.innerHTML = '<div class="empty-state">ยังไม่มีรายการ เริ่มจดรายการแรกของคุณได้เลยค่ะ</div>';
+        } else {
+          recentEl.innerHTML = recentList.map((tx) => renderTxItemHtml(tx, true)).join('');
+        }
+      };
+
+      const renderTxItemHtml = (tx, showDate = true) => {
+        const meta = TYPE_META[tx.type] || TYPE_META.expense;
+        return `
+          <div class="tx-item" data-tx-id="${escapeHtml(tx.id)}">
+            <div class="tx-top">
+              <div class="tx-info">
+                <div class="tx-cat-row">
+                  <span class="badge ${escapeHtml(tx.type)}">${escapeHtml(meta.label)}</span>
+                  <span class="tx-cat">${escapeHtml(tx.category)}</span>
+                </div>
+                ${tx.note ? `<div class="tx-note">${escapeHtml(tx.note)}</div>` : ''}
+                ${showDate ? `<div class="tx-date">${escapeHtml(formatDateThaiWithDay(tx.date))}</div>` : ''}
+              </div>
+              <div class="tx-amount ${escapeHtml(tx.type)}">${escapeHtml(formatMoney(tx.type === 'expense' ? -tx.amount : tx.amount, tx.type === 'income'))}</div>
+            </div>
+            <div class="tx-actions">
+              <button type="button" class="tx-action-btn" data-action="edit" data-id="${escapeHtml(tx.id)}">แก้ไข</button>
+              <button type="button" class="tx-action-btn delete" data-action="delete" data-id="${escapeHtml(tx.id)}">ลบ</button>
+            </div>
+          </div>
+        `;
+      };
+
+      // Type toggle events
+      document.getElementById('typeToggle').addEventListener('click', (e) => {
+        const btn = e.target.closest('.seg-btn');
+        if (!btn) return;
+        ui.entryType = btn.dataset.type;
+        const cats = getCategoriesForType(ui.entryType);
+        if (!cats.includes(ui.entryCategory)) ui.entryCategory = cats[0] || 'อื่นๆ';
+        renderRecordTab();
+      });
+
+      // Category chips delegation (lightweight toggle, no full re-render)
+      document.getElementById('categoryChips').addEventListener('click', (e) => {
+        const btn = e.target.closest('.chip');
+        if (!btn) return;
+        ui.entryCategory = btn.dataset.cat;
+        document.getElementById('selectedCategoryLabel').textContent = ui.entryCategory;
+        document.querySelectorAll('#categoryChips .chip').forEach((chip) => {
+          const active = chip.dataset.cat === ui.entryCategory;
+          chip.className = active ? `chip selected ${ui.entryType}` : 'chip';
+        });
+      });
+
+      // Note input
+      document.getElementById('noteInput').addEventListener('input', (e) => {
+        ui.entryNote = e.target.value;
+      });
+
+      // Hero month switcher buttons (synced with selected date month)
+      const shiftHeroMonth = (delta) => {
+        const curMonth = getCurrentMonthKey();
+        const selectedMonth = parseDateKey(ui.entryDate) ? ui.entryDate.slice(0, 7) : curMonth;
+        const nextMonth = shiftMonthKey(selectedMonth, delta);
+        ui.entryDate = nextMonth === curMonth ? getTodayKey() : `${nextMonth}-01`;
+        renderRecordTab();
+      };
+      document.getElementById('heroPrevMonth').addEventListener('click', () => shiftHeroMonth(-1));
+      document.getElementById('heroNextMonth').addEventListener('click', () => shiftHeroMonth(1));
+      document.getElementById('heroThisMonthBtn').addEventListener('click', () => {
+        ui.entryDate = getTodayKey();
+        renderRecordTab();
+      });
+
+      // Date quick buttons & picker
+      document.getElementById('dateTodayBtn').addEventListener('click', () => {
+        ui.entryDate = getTodayKey();
+        renderRecordTab();
+      });
+      document.getElementById('dateYesterdayBtn').addEventListener('click', () => {
+        ui.entryDate = getYesterdayKey();
+        renderRecordTab();
+      });
+      document.getElementById('datePickerInput').addEventListener('change', (e) => {
+        if (parseDateKey(e.target.value)) {
+          ui.entryDate = e.target.value;
+          renderRecordTab();
+        }
+      });
+
+      // Keypad logic with strict guards
+      const handleKeypadPress = (key) => {
+        let expr = ui.entryExpr || '0';
+        const parts = expr.split('+');
+        let cur = parts[parts.length - 1];
+
+        if (key === 'back') {
+          if (expr.length <= 1) {
+            ui.entryExpr = '0';
+          } else {
+            const next = expr.slice(0, -1);
+            ui.entryExpr = next === '' ? '0' : next;
+          }
+          updateAmountUI();
+          return;
+        }
+
+        if (key === '+') {
+          if (cur === '' || cur === '.') return;
+          if (parseFloat(cur) === 0 && parts.length === 1) return;
+          ui.entryExpr = `${expr}+`;
+          updateAmountUI();
+          return;
+        }
+
+        if (key === '=') {
+          const total = evalSumExpr(expr);
+          ui.entryExpr = total > 0 ? String(total) : '0';
+          updateAmountUI();
+          return;
+        }
+
+        if (key === '.') {
+          if (cur.includes('.')) return; // max 1 dot per segment
+          parts[parts.length - 1] = cur === '' ? '0.' : `${cur}.`;
+          ui.entryExpr = parts.join('+');
+          updateAmountUI();
+          return;
+        }
+
+        // Digits (0-9 or 00)
+        if (cur.includes('.')) {
+          const decPart = cur.split('.')[1] || '';
+          const remain = 2 - decPart.length;
+          if (remain <= 0) return; // max 2 decimal digits
+          const toAdd = key.slice(0, remain);
+          parts[parts.length - 1] = cur + toAdd;
+        } else {
+          if (cur.length >= 10) return; // safety limit
+          if (cur === '0' || cur === '') {
+            if (key === '0' || key === '00') {
+              parts[parts.length - 1] = '0';
+            } else {
+              parts[parts.length - 1] = key;
+            }
+          } else {
+            const nextSeg = cur + key;
+            if (nextSeg.length > 10) return;
+            parts[parts.length - 1] = nextSeg;
+          }
+        }
+        ui.entryExpr = parts.join('+');
+        updateAmountUI();
+      };
+
+      // Direct typing in amount input
+      const amountInputEl = document.getElementById('amountDisplay');
+      amountInputEl.addEventListener('focus', () => {
+        if (ui.entryExpr === '0') {
+          setTimeout(() => amountInputEl.select(), 0);
+        }
+      });
+      amountInputEl.addEventListener('input', (e) => {
+        const sanitized = sanitizeExprInput(e.target.value);
+        ui.entryExpr = sanitized;
+        e.target.value = formatExprLive(sanitized);
+        updateAmountUI(true);
+      });
+      amountInputEl.addEventListener('keydown', (e) => {
+        if (e.key === '=' || e.key === 'Enter') {
+          e.preventDefault();
+          const total = evalSumExpr(ui.entryExpr);
+          ui.entryExpr = total > 0 ? String(total) : '0';
+          updateAmountUI(false);
+        }
+      });
+      amountInputEl.addEventListener('blur', () => {
+        ui.entryExpr = sanitizeExprInput(ui.entryExpr);
+        updateAmountUI(false);
+      });
+
+      // Physical keyboard support on Record tab when not focused on an input/textarea/modal
+      document.addEventListener('keydown', (e) => {
+        if (ui.activeTab !== 'record') return;
+        const modalOpen = !document.getElementById('modalRoot').classList.contains('hidden');
+        if (modalOpen) return;
+        const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        if (/^[0-9]$/.test(e.key)) {
+          e.preventDefault();
+          handleKeypadPress(e.key);
+        } else if (e.key === '.' || e.key === '+') {
+          e.preventDefault();
+          handleKeypadPress(e.key);
+        } else if (e.key === 'Backspace') {
+          e.preventDefault();
+          handleKeypadPress('back');
+        } else if (e.key === '=' || e.key === 'Enter') {
+          e.preventDefault();
+          handleKeypadPress('=');
+        }
+      });
+
+      // Use pointerdown feedback cleanly without double firing
+      document.getElementById('keypad').addEventListener('click', (e) => {
+        const btn = e.target.closest('.key');
+        if (!btn) return;
+        handleKeypadPress(btn.dataset.key);
+      });
+
+      const resetEntryForm = (keepDateAndType = true) => {
+        ui.entryExpr = '0';
+        ui.entryNote = '';
+        ui.editingId = null;
+        if (!keepDateAndType) {
+          ui.entryDate = getTodayKey();
+          ui.entryType = 'expense';
+        }
+        document.getElementById('noteInput').value = '';
+      };
+
+      document.getElementById('clearEntryBtn').addEventListener('click', () => {
+        ui.entryExpr = '0';
+        ui.entryNote = '';
+        document.getElementById('noteInput').value = '';
+        renderRecordTab();
+      });
+
+      document.getElementById('cancelEditBtn').addEventListener('click', () => {
+        resetEntryForm(true);
+        renderRecordTab();
+        showToast('ยกเลิกการแก้ไขแล้ว');
+      });
+
+      document.getElementById('saveTxBtn').addEventListener('click', () => {
+        const amount = evalSumExpr(ui.entryExpr);
+        if (!(amount > 0)) return;
+
+        const note = document.getElementById('noteInput').value.trim();
+        const date = parseDateKey(ui.entryDate) ? ui.entryDate : getTodayKey();
+        const category = ui.entryCategory || getCategoriesForType(ui.entryType)[0] || 'อื่นๆ';
+
+        if (ui.editingId) {
+          const idx = data.transactions.findIndex((t) => t.id === ui.editingId);
+          if (idx >= 0) {
+            data.transactions[idx] = {
+              ...data.transactions[idx],
+              type: ui.entryType,
+              category,
+              amount,
+              note,
+              date,
+              updatedAt: new Date().toISOString()
+            };
+          }
+          resetEntryForm(true);
+          saveData(true);
+          renderAll();
+          showToast('แก้ไขเรียบร้อย');
+        } else {
+          data.transactions.push({
+            id: generateId('tx'),
+            type: ui.entryType,
+            category,
+            amount,
+            note,
+            date,
+            createdAt: new Date().toISOString(),
+            updatedAt: null,
+            source: null
+          });
+          resetEntryForm(true);
+          saveData(true);
+          renderAll();
+          showToast('บันทึกแล้ว');
+        }
+      });
+
+      document.getElementById('goHistoryFromHome').addEventListener('click', () => {
+        ui.historyMonth = getCurrentMonthKey();
+        switchTab('history');
+      });
+
+      const startEditTransaction = (id) => {
+        const tx = data.transactions.find((t) => t.id === id);
+        if (!tx) return;
+        ui.editingId = tx.id;
+        ui.entryType = tx.type;
+        ui.entryCategory = tx.category;
+        ui.entryExpr = String(r2(tx.amount));
+        ui.entryNote = tx.note || '';
+        ui.entryDate = tx.date;
+        document.getElementById('noteInput').value = ui.entryNote;
+        switchTab('record');
+      };
+
+      const confirmDeleteTransaction = (id) => {
+        const tx = data.transactions.find((t) => t.id === id);
+        if (!tx) return;
+        showConfirmModal({
+          title: 'ลบรายการนี้?',
+          message: `ต้องการลบ <strong>${escapeHtml(tx.category)}</strong> (${escapeHtml(formatMoney(tx.amount))}) วันที่ ${escapeHtml(formatDateThaiShort(tx.date))} ใช่ไหมคะ`,
+          confirmText: 'ลบรายการ',
+          danger: true,
+          onConfirm: () => {
+            data.transactions = data.transactions.filter((t) => t.id !== id);
+            if (ui.editingId === id) resetEntryForm(true);
+            saveData(true);
+            renderAll();
+            showToast('ลบแล้ว');
+          }
+        });
+      };
+
+      // Delegated tx actions on Tab 1 and Tab 3
+      const attachTxActionDelegation = (containerId) => {
+        document.getElementById(containerId).addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-action]');
+          if (!btn) return;
+          const { action, id } = btn.dataset;
+          if (action === 'edit') startEditTransaction(id);
+          if (action === 'delete') confirmDeleteTransaction(id);
+        });
+      };
+      attachTxActionDelegation('recentTxList');
+      attachTxActionDelegation('historyGroupedList');
+
+      /* ================= TAB 2: SAVING RENDER & EVENTS ================= */
+      const renderSavingTab = () => {
+        const monthKey = ui.savingMonth;
+        document.getElementById('savingMonthLabel').textContent = formatMonthThaiShort(monthKey);
+
+        const stats = calcMonthStats(monthKey);
+        const planData = calcSavingPlanTargets(monthKey, stats.income);
+        const allTimeTotals = calcTotals(data.transactions);
+
+        const eqBox = document.getElementById('savingEquationBox');
+        eqBox.innerHTML = `
+          <div class="eq-row">
+            <span class="text-muted">รายรับ</span>
+            <strong class="text-income">${escapeHtml(formatMoney(stats.income))}</strong>
+          </div>
+          <div class="eq-row">
+            <span class="text-muted">− หักออม/ลงทุน</span>
+            <strong class="text-saving">${escapeHtml(formatMoney(stats.saving))}</strong>
+          </div>
+          <div class="eq-row">
+            <span class="text-muted">− รายจ่าย</span>
+            <strong class="text-expense">${escapeHtml(formatMoney(stats.expense))}</strong>
+          </div>
+          <div class="eq-row total">
+            <span>= เงินเหลือพร้อมใช้</span>
+            <span class="${stats.leftover < 0 ? 'text-expense' : 'text-primary'}">${escapeHtml(formatMoney(stats.leftover))}</span>
+          </div>
+        `;
+
+        const vsPlanEl = document.getElementById('savingVsPlanText');
+        const statusBadge = document.getElementById('savingPlanStatusBadge');
+        if (planData.totalTarget <= 0) {
+          vsPlanEl.textContent = 'ยังไม่ได้ตั้งเป้าหมาย';
+          statusBadge.className = 'badge neutral';
+          statusBadge.textContent = 'ยังไม่ตั้งแผน';
+        } else {
+          const diff = r2(planData.totalActual - planData.totalTarget);
+          if (diff >= 0) {
+            vsPlanEl.textContent = `ครบตามแผน (+${formatMoney(diff)})`;
+            vsPlanEl.className = 'text-income';
+            statusBadge.className = 'badge income';
+            statusBadge.textContent = 'ถึงเป้าแล้ว';
+          } else {
+            vsPlanEl.textContent = `ขาดอีก ${formatMoney(Math.abs(diff))} จากเป้า ${formatMoney(planData.totalTarget)}`;
+            vsPlanEl.className = 'text-saving';
+            statusBadge.className = 'badge saving';
+            statusBadge.textContent = `ได้ ${formatPct(planData.totalActual, planData.totalTarget)}`;
+          }
+        }
+
+        document.getElementById('savingAllTimeLeftover').textContent = formatMoney(allTimeTotals.leftover);
+        document.getElementById('savingAllTimeLeftover').className = allTimeTotals.leftover < 0 ? 'text-expense' : 'text-primary';
+
+        // Saving buckets
+        const bucketsEl = document.getElementById('savingBucketsList');
+        bucketsEl.innerHTML = planData.rows.map((row) => {
+          const pct = row.target > 0 ? Math.min(100, r2((row.actual / row.target) * 100)) : 0;
+          return `
+            <div class="bucket-card" data-bucket="${escapeHtml(row.category)}">
+              <div class="bucket-head">
+                <span class="bucket-name">${escapeHtml(row.category)}</span>
+                <span class="small fw-700 text-saving">เป้าเดือนนี้ ${escapeHtml(formatMoney(row.target))}</span>
+              </div>
+              <div class="bucket-controls">
+                <input type="number" inputmode="decimal" min="0" step="any" class="input bucket-val-input" data-cat="${escapeHtml(row.category)}" value="${row.plan.value > 0 ? row.plan.value : ''}" placeholder="0" />
+                <select class="select bucket-mode-select" data-cat="${escapeHtml(row.category)}">
+                  <option value="amount"${row.plan.mode === 'amount' ? ' selected' : ''}>บาท</option>
+                  <option value="percent"${row.plan.mode === 'percent' ? ' selected' : ''}>% รายรับ</option>
+                </select>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill saving" style="width:${pct}%;"></div>
+              </div>
+              <div class="bucket-meta">
+                <span>ออมแล้ว: <strong>${escapeHtml(formatMoney(row.actual))}</strong></span>
+                <span>${row.remaining > 0 ? `ขาดอีก ${escapeHtml(formatMoney(row.remaining))}` : (row.target > 0 ? 'ครบเป้าแล้ว' : '—')}</span>
+              </div>
+              <div class="bucket-meta mt-8" style="padding-top:6px;border-top:1px dashed var(--border);">
+                <span>ยอดออมสะสมรวมทุกเดือน</span>
+                <strong class="text-saving">${escapeHtml(formatMoney(row.allTime))}</strong>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // Applied warning
+        const appliedWarn = document.getElementById('savingAppliedWarn');
+        const hasPlanApplied = Boolean(data.appliedSavingMonths[monthKey]) ||
+          data.transactions.some((tx) => tx.date.startsWith(monthKey) && tx.source === 'saving_plan');
+        appliedWarn.classList.toggle('hidden', !hasPlanApplied);
+
+        // Recurring templates
+        const tplEl = document.getElementById('recurringList');
+        if (!data.recurringTemplates.length) {
+          tplEl.innerHTML = '<div class="empty-state">ยังไม่มีเทมเพลตรายการประจำ กด "+ เพิ่ม" เพื่อสร้างเทมเพลตไว้ใช้เดือนถัดไปค่ะ</div>';
+        } else {
+          tplEl.innerHTML = data.recurringTemplates.map((tpl) => {
+            const meta = TYPE_META[tpl.type] || TYPE_META.expense;
+            return `
+              <div class="tpl-card">
+                <div class="flex-between">
+                  <div>
+                    <span class="badge ${escapeHtml(tpl.type)}">${escapeHtml(meta.label)}</span>
+                    <strong style="margin-left:4px;font-size:14px;">${escapeHtml(tpl.category)}</strong>
+                  </div>
+                  <strong class="text-${escapeHtml(tpl.type)}">${escapeHtml(formatMoney(tpl.amount))}</strong>
+                </div>
+                <div class="small text-muted mt-8">วันที่ ${tpl.dayOfMonth} ของเดือน${tpl.note ? ` · ${escapeHtml(tpl.note)}` : ''}</div>
+                <div class="tx-actions mt-8">
+                  <button type="button" class="btn-xs" data-tpl-edit="${escapeHtml(tpl.id)}">แก้ไข</button>
+                  <button type="button" class="btn-xs danger" data-tpl-del="${escapeHtml(tpl.id)}">ลบ</button>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+        document.getElementById('applyRecurringBtn').disabled = data.recurringTemplates.length === 0;
+      };
+
+      document.getElementById('savingPrevMonth').addEventListener('click', () => {
+        ui.savingMonth = shiftMonthKey(ui.savingMonth, -1);
+        renderSavingTab();
+      });
+      document.getElementById('savingNextMonth').addEventListener('click', () => {
+        ui.savingMonth = shiftMonthKey(ui.savingMonth, 1);
+        renderSavingTab();
+      });
+      document.getElementById('savingThisMonth').addEventListener('click', () => {
+        ui.savingMonth = getCurrentMonthKey();
+        renderSavingTab();
+      });
+
+      const saveBucketField = (e, shouldReRender) => {
+        const valInput = e.target.closest('.bucket-val-input');
+        const modeSelect = e.target.closest('.bucket-mode-select');
+        if (!valInput && !modeSelect) return;
+        const cat = (valInput || modeSelect).dataset.cat;
+        const prev = data.savingPlans[cat] || { mode: 'amount', value: 0 };
+        if (valInput) {
+          prev.value = r2(Math.max(0, parseFloat(valInput.value) || 0));
+        }
+        if (modeSelect) {
+          prev.mode = modeSelect.value === 'percent' ? 'percent' : 'amount';
+        }
+        data.savingPlans[cat] = prev;
+        saveData(true);
+        if (shouldReRender) {
+          renderSavingTab();
+          showToast('บันทึกแผนออมแล้ว');
+        }
+      };
+      document.getElementById('savingBucketsList').addEventListener('input', (e) => {
+        if (e.target.closest('.bucket-val-input')) saveBucketField(e, false);
+      });
+      document.getElementById('savingBucketsList').addEventListener('change', (e) => {
+        saveBucketField(e, true);
+      });
+
+      // Apply saving plan preview modal
+      document.getElementById('applySavingPlanBtn').addEventListener('click', () => {
+        const monthKey = ui.savingMonth;
+        const stats = calcMonthStats(monthKey);
+        const planData = calcSavingPlanTargets(monthKey, stats.income);
+        const defaultDate = monthKey === getCurrentMonthKey() ? getTodayKey() : `${monthKey}-01`;
+        const rows = planData.rows.filter((r) => r.target > 0);
+        if (!rows.length) {
+          showToast('กรุณาตั้งเป้าหมายหักออมอย่างน้อย 1 กระปุกก่อนค่ะ', 'warn');
+          return;
+        }
+        const alreadyApplied = Boolean(data.appliedSavingMonths[monthKey]) ||
+          data.transactions.some((tx) => tx.date.startsWith(monthKey) && tx.source === 'saving_plan');
+
+        const html = `
+          <h3 class="modal-title">ตรวจสอบรายการหักออม (${escapeHtml(formatMonthThaiShort(monthKey))})</h3>
+          ${alreadyApplied ? '<div class="banner warn" style="margin:0 0 10px;"><span>⚠️</span><div>เดือนนี้เคยกดหักออมตามแผนไปแล้ว กรุณาติ๊กเลือกเฉพาะส่วนที่ต้องการเพิ่มค่ะ</div></div>' : ''}
+          <div class="modal-body">
+            ${rows.map((r, i) => `
+              <div class="preview-item" data-idx="${i}">
+                <div class="preview-item-head">
+                  <input type="checkbox" class="prev-check" data-idx="${i}" ${(!alreadyApplied && r.remaining > 0) || (!alreadyApplied && r.actual === 0) ? 'checked' : ''} />
+                  <span>${escapeHtml(r.category)}</span>
+                  <span class="small text-muted" style="margin-left:auto;">ออมแล้ว ${escapeHtml(formatMoney(r.actual))}</span>
+                </div>
+                <div class="preview-grid">
+                  <div>
+                    <label class="small text-muted">จำนวนเงิน (฿)</label>
+                    <input type="number" step="any" min="0" class="input prev-amt" data-idx="${i}" value="${r.remaining > 0 ? r.remaining : r.target}" />
+                  </div>
+                  <div>
+                    <label class="small text-muted">วันที่</label>
+                    <input type="date" class="input prev-date" data-idx="${i}" value="${defaultDate}" />
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-outline" id="prevCancelBtn">ยกเลิก</button>
+            <button type="button" class="btn btn-saving" id="prevConfirmBtn">ยืนยันบันทึก</button>
+          </div>
+        `;
+        openModal(html, (sheet) => {
+          sheet.querySelector('#prevCancelBtn').addEventListener('click', closeModal);
+          sheet.querySelector('#prevConfirmBtn').addEventListener('click', () => {
+            let added = 0;
+            rows.forEach((r, i) => {
+              const checked = sheet.querySelector(`.prev-check[data-idx="${i}"]`).checked;
+              const amt = r2(parseFloat(sheet.querySelector(`.prev-amt[data-idx="${i}"]`).value) || 0);
+              const dt = sheet.querySelector(`.prev-date[data-idx="${i}"]`).value;
+              if (checked && amt > 0 && parseDateKey(dt)) {
+                data.transactions.push({
+                  id: generateId('tx'),
+                  type: 'saving',
+                  category: r.category,
+                  amount: amt,
+                  note: `หักออมตามแผน ${formatMonthThaiShort(monthKey)}`,
+                  date: dt,
+                  createdAt: new Date().toISOString(),
+                  updatedAt: null,
+                  source: 'saving_plan'
+                });
+                added += 1;
+              }
+            });
+            if (added > 0) {
+              data.appliedSavingMonths[monthKey] = true;
+              saveData(true);
+              renderAll();
+              closeModal();
+              showToast(`บันทึกหักออม ${added} รายการแล้ว`);
+            } else {
+              showToast('กรุณาเลือกรายการที่ยอดมากกว่า 0 บาทค่ะ', 'warn');
+            }
+          });
+        });
+      });
+
+      // Template Add/Edit Modal
+      const openTemplateModal = (tplId = null) => {
+        const existing = tplId ? data.recurringTemplates.find((t) => t.id === tplId) : null;
+        let selectedType = existing ? existing.type : 'expense';
+        const buildCatOptions = (type, selectedCat) => getCategoriesForType(type)
+          .map((c) => `<option value="${escapeHtml(c)}"${c === selectedCat ? ' selected' : ''}>${escapeHtml(c)}</option>`)
+          .join('');
+
+        openModal(`
+          <h3 class="modal-title">${existing ? 'แก้ไขเทมเพลตประจำเดือน' : 'เพิ่มเทมเพลตประจำเดือน'}</h3>
+          <div class="modal-body">
+            <div class="section-label">ประเภท</div>
+            <select id="tplType" class="select">
+              <option value="expense"${selectedType === 'expense' ? ' selected' : ''}>รายจ่าย</option>
+              <option value="income"${selectedType === 'income' ? ' selected' : ''}>รายรับ</option>
+              <option value="saving"${selectedType === 'saving' ? ' selected' : ''}>ออม/ลงทุน</option>
+            </select>
+            <div class="section-label">หมวดหมู่</div>
+            <select id="tplCat" class="select">${buildCatOptions(selectedType, existing ? existing.category : '')}</select>
+            <div class="section-label">จำนวนเงิน (บาท)</div>
+            <input id="tplAmount" type="number" step="any" min="0" class="input" value="${existing ? existing.amount : ''}" placeholder="0" />
+            <div class="section-label">วันที่ในเดือน (1–31)</div>
+            <input id="tplDay" type="number" min="1" max="31" class="input" value="${existing ? existing.dayOfMonth : 1}" />
+            <div class="section-label">โน้ต (ไม่บังคับ)</div>
+            <input id="tplNote" type="text" class="input" value="${existing ? escapeHtml(existing.note) : ''}" placeholder="เช่น ค่าเช่าห้อง, เงินเดือน..." />
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-outline" id="tplCancelBtn">ยกเลิก</button>
+            <button type="button" class="btn btn-primary" id="tplSaveBtn">บันทึกเทมเพลต</button>
+          </div>
+        `, (sheet) => {
+          const typeSel = sheet.querySelector('#tplType');
+          const catSel = sheet.querySelector('#tplCat');
+          typeSel.addEventListener('change', () => {
+            catSel.innerHTML = buildCatOptions(typeSel.value, '');
+          });
+          sheet.querySelector('#tplCancelBtn').addEventListener('click', closeModal);
+          sheet.querySelector('#tplSaveBtn').addEventListener('click', () => {
+            const amt = r2(parseFloat(sheet.querySelector('#tplAmount').value) || 0);
+            if (!(amt > 0)) {
+              showToast('กรุณากรอกจำนวนเงินมากกว่า 0 บาทค่ะ', 'warn');
+              return;
+            }
+            const obj = {
+              id: existing ? existing.id : generateId('tpl'),
+              type: typeSel.value,
+              category: catSel.value,
+              amount: amt,
+              dayOfMonth: Math.min(31, Math.max(1, parseInt(sheet.querySelector('#tplDay').value, 10) || 1)),
+              note: sheet.querySelector('#tplNote').value.trim()
+            };
+            if (existing) {
+              const i = data.recurringTemplates.findIndex((t) => t.id === existing.id);
+              if (i >= 0) data.recurringTemplates[i] = obj;
+            } else {
+              data.recurringTemplates.push(obj);
+            }
+            saveData(true);
+            renderSavingTab();
+            closeModal();
+            showToast(existing ? 'แก้ไขเทมเพลตเรียบร้อย' : 'เพิ่มเทมเพลตแล้ว');
+          });
+        });
+      };
+
+      document.getElementById('addTemplateBtn').addEventListener('click', () => openTemplateModal(null));
+      document.getElementById('recurringList').addEventListener('click', (e) => {
+        const editBtn = e.target.closest('[data-tpl-edit]');
+        const delBtn = e.target.closest('[data-tpl-del]');
+        if (editBtn) openTemplateModal(editBtn.dataset.tplEdit);
+        if (delBtn) {
+          const id = delBtn.dataset.tplDel;
+          const tpl = data.recurringTemplates.find((t) => t.id === id);
+          if (!tpl) return;
+          showConfirmModal({
+            title: 'ลบเทมเพลตนี้?',
+            message: `ต้องการลบเทมเพลต <strong>${escapeHtml(tpl.category)}</strong> (${escapeHtml(formatMoney(tpl.amount))}) ใช่ไหมคะ`,
+            confirmText: 'ลบเทมเพลต',
+            danger: true,
+            onConfirm: () => {
+              data.recurringTemplates = data.recurringTemplates.filter((t) => t.id !== id);
+              saveData(true);
+              renderSavingTab();
+              showToast('ลบแล้ว');
+            }
+          });
+        }
+      });
+
+      // Apply Recurring Templates preview modal
+      document.getElementById('applyRecurringBtn').addEventListener('click', () => {
+        if (!data.recurringTemplates.length) return;
+        const monthKey = ui.savingMonth;
+        const maxDay = getDaysInMonth(monthKey);
+        const tpls = data.recurringTemplates;
+        openModal(`
+          <h3 class="modal-title">ลงรายการประจำเดือน (${escapeHtml(formatMonthThaiShort(monthKey))})</h3>
+          <div class="banner info" style="margin:0 0 10px;">
+            <span>ℹ️</span>
+            <div>กรุณาตรวจสอบยอดและวันที่ก่อนกดยืนยัน ระบบจะบันทึกให้เฉพาะรายการที่ติ๊กเลือก</div>
+          </div>
+          <div class="modal-body">
+            ${tpls.map((tpl, i) => {
+              const day = Math.min(maxDay, tpl.dayOfMonth || 1);
+              const dt = `${monthKey}-${pad2(day)}`;
+              return `
+                <div class="preview-item">
+                  <div class="preview-item-head">
+                    <input type="checkbox" class="rec-check" data-idx="${i}" checked />
+                    <span class="badge ${escapeHtml(tpl.type)}">${escapeHtml(TYPE_META[tpl.type].label)}</span>
+                    <span>${escapeHtml(tpl.category)}</span>
+                  </div>
+                  <div class="preview-grid">
+                    <div>
+                      <label class="small text-muted">จำนวนเงิน (฿)</label>
+                      <input type="number" step="any" min="0" class="input rec-amt" data-idx="${i}" value="${tpl.amount}" />
+                    </div>
+                    <div>
+                      <label class="small text-muted">วันที่</label>
+                      <input type="date" class="input rec-date" data-idx="${i}" value="${dt}" />
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-outline" id="recCancelBtn">ยกเลิก</button>
+            <button type="button" class="btn btn-primary" id="recConfirmBtn">ยืนยันลงรายการ</button>
+          </div>
+        `, (sheet) => {
+          sheet.querySelector('#recCancelBtn').addEventListener('click', closeModal);
+          sheet.querySelector('#recConfirmBtn').addEventListener('click', () => {
+            let added = 0;
+            tpls.forEach((tpl, i) => {
+              const checked = sheet.querySelector(`.rec-check[data-idx="${i}"]`).checked;
+              const amt = r2(parseFloat(sheet.querySelector(`.rec-amt[data-idx="${i}"]`).value) || 0);
+              const dt = sheet.querySelector(`.rec-date[data-idx="${i}"]`).value;
+              if (checked && amt > 0 && parseDateKey(dt)) {
+                data.transactions.push({
+                  id: generateId('tx'),
+                  type: tpl.type,
+                  category: tpl.category,
+                  amount: amt,
+                  note: tpl.note || `รายการประจำ ${formatMonthThaiShort(monthKey)}`,
+                  date: dt,
+                  createdAt: new Date().toISOString(),
+                  updatedAt: null,
+                  source: 'recurring'
+                });
+                added += 1;
+              }
+            });
+            if (added > 0) {
+              saveData(true);
+              renderAll();
+              closeModal();
+              showToast(`ลงรายการประจำ ${added} รายการแล้ว`);
+            } else {
+              showToast('กรุณาเลือกรายการที่ยอดมากกว่า 0 บาทค่ะ', 'warn');
+            }
+          });
+        });
+      });
+
+      /* ================= TAB 3: HISTORY RENDER & EVENTS ================= */
+      const renderHistoryTab = () => {
+        document.getElementById('historyMonthLabel').textContent = formatMonthThaiShort(ui.historyMonth);
+
+        document.querySelectorAll('#historyFilterToggle .seg-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.filter === ui.historyFilter);
+        });
+
+        let list = getTransactionsByMonth(ui.historyMonth);
+        if (ui.historyFilter !== 'all') {
+          list = list.filter((tx) => tx.type === ui.historyFilter);
+        }
+        const q = ui.historySearch.trim().toLowerCase();
+        if (q) {
+          list = list.filter((tx) =>
+            (tx.category || '').toLowerCase().includes(q) ||
+            (tx.note || '').toLowerCase().includes(q)
+          );
+        }
+
+        const groups = {};
+        list.forEach((tx) => {
+          if (!groups[tx.date]) groups[tx.date] = [];
+          groups[tx.date].push(tx);
+        });
+
+        const sortedDates = Object.keys(groups).sort((a, b) => b.localeCompare(a));
+        const outEl = document.getElementById('historyGroupedList');
+
+        if (!sortedDates.length) {
+          outEl.innerHTML = `<div class="empty-state">ไม่พบรายการในเดือน ${escapeHtml(formatMonthThaiShort(ui.historyMonth))}${q ? ' ที่ตรงกับคำค้นหา' : ''}</div>`;
+          return;
+        }
+
+        outEl.innerHTML = sortedDates.map((dateKey) => {
+          const items = groups[dateKey].sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+          const t = calcTotals(items);
+          const parts = [];
+          if (t.income > 0) parts.push(`<span class="text-income">รับ ${escapeHtml(formatMoney(t.income))}</span>`);
+          if (t.expense > 0) parts.push(`<span class="text-expense">จ่าย ${escapeHtml(formatMoney(t.expense))}</span>`);
+          if (t.saving > 0) parts.push(`<span class="text-saving">ออม ${escapeHtml(formatMoney(t.saving))}</span>`);
+          return `
+            <div class="day-group">
+              <div class="day-header">
+                <div>
+                  <div class="day-title">${escapeHtml(formatDateThaiWithDay(dateKey))}</div>
+                  <div class="day-subtotals">${parts.join(' · ')}</div>
+                </div>
+                <button type="button" class="btn-xs" data-add-date="${escapeHtml(dateKey)}">+ เพิ่ม</button>
+              </div>
+              <div class="tx-list">
+                ${items.map((tx) => renderTxItemHtml(tx, false)).join('')}
+              </div>
+            </div>
+          `;
+        }).join('');
+      };
+
+      document.getElementById('historyPrevMonth').addEventListener('click', () => {
+        ui.historyMonth = shiftMonthKey(ui.historyMonth, -1);
+        renderHistoryTab();
+      });
+      document.getElementById('historyNextMonth').addEventListener('click', () => {
+        ui.historyMonth = shiftMonthKey(ui.historyMonth, 1);
+        renderHistoryTab();
+      });
+      document.getElementById('historyThisMonth').addEventListener('click', () => {
+        ui.historyMonth = getCurrentMonthKey();
+        renderHistoryTab();
+      });
+      document.getElementById('historySearchInput').addEventListener('input', (e) => {
+        ui.historySearch = e.target.value;
+        renderHistoryTab();
+      });
+      document.getElementById('historyFilterToggle').addEventListener('click', (e) => {
+        const btn = e.target.closest('.seg-btn');
+        if (!btn) return;
+        ui.historyFilter = btn.dataset.filter;
+        renderHistoryTab();
+      });
+      document.getElementById('historyAddBackdateBtn').addEventListener('click', () => {
+        resetEntryForm(true);
+        ui.entryDate = ui.historyMonth === getCurrentMonthKey() ? getTodayKey() : `${ui.historyMonth}-01`;
+        switchTab('record');
+      });
+      document.getElementById('historyGroupedList').addEventListener('click', (e) => {
+        const addBtn = e.target.closest('[data-add-date]');
+        if (!addBtn) return;
+        resetEntryForm(true);
+        ui.entryDate = addBtn.dataset.addDate;
+        switchTab('record');
+      });
+
+      /* ================= TAB 4: SUMMARY RENDER & EVENTS ================= */
+      const getSummaryMonthKeys = () => {
+        if (ui.summaryMode === 'month') return [ui.summaryMonth];
+        if (ui.summaryMode === '6m') {
+          const arr = [];
+          for (let i = 5; i >= 0; i--) arr.push(shiftMonthKey(ui.summaryMonth, -i));
+          return arr;
+        }
+        if (ui.summaryMode === '12m') {
+          const arr = [];
+          for (let i = 11; i >= 0; i--) arr.push(shiftMonthKey(ui.summaryMonth, -i));
+          return arr;
+        }
+        // year
+        const arr = [];
+        for (let m = 1; m <= 12; m++) arr.push(`${ui.summaryYear}-${pad2(m)}`);
+        return arr;
+      };
+
+      const renderSummaryTab = () => {
+        document.querySelectorAll('#summaryModeToggle .seg-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.mode === ui.summaryMode);
+        });
+
+        const periodLabel = ui.summaryMode === 'year'
+          ? `ปี ${ui.summaryYear + 543}`
+          : ui.summaryMode === 'month'
+            ? formatMonthThaiShort(ui.summaryMonth)
+            : `สิ้นสุด ${formatMonthThaiShort(ui.summaryMonth)}`;
+        document.getElementById('summaryPeriodLabel').textContent = periodLabel;
+
+        const rangeTitleMap = {
+          month: formatMonthThaiShort(ui.summaryMonth),
+          '6m': '6 เดือนล่าสุด',
+          '12m': '12 เดือนล่าสุด',
+          year: `ปี ${ui.summaryYear + 543}`
+        };
+        document.getElementById('summaryRangeTitle').textContent = rangeTitleMap[ui.summaryMode];
+
+        const monthKeys = getSummaryMonthKeys();
+        const rangeTxs = data.transactions.filter((tx) => tx.date && monthKeys.includes(tx.date.slice(0, 7)));
+        const totals = calcTotals(rangeTxs);
+
+        // Daily average note for month mode
+        let leftoverSub = '';
+        if (ui.summaryMode === 'month') {
+          const ms = calcMonthStats(ui.summaryMonth);
+          if (ms.dailyMode === 'current') {
+            leftoverSub = ms.leftover < 0
+              ? `เกินงบแล้ว (${ms.daysRemaining} วันสุดท้าย)`
+              : `เฉลี่ยเหลือใช้/วัน ${formatMoney(ms.dailyValue)}`;
+          } else if (ms.dailyMode === 'past') {
+            leftoverSub = `เฉลี่ยจ่ายจริง/วัน ${formatMoney(ms.dailyValue)}`;
+          } else {
+            leftoverSub = `เฉลี่ย/วันทั้งเดือน ${formatMoney(ms.dailyValue)}`;
+          }
+        }
+
+        document.getElementById('summaryMetricsGrid').innerHTML = `
+          <div class="stat-tile span-2">
+            <div class="stat-tile-label">เงินเหลือพร้อมใช้ ${ui.summaryMode === 'month' ? '/ เดือน' : 'รวมช่วงที่เลือก'}</div>
+            <div class="stat-tile-val ${totals.leftover < 0 ? 'expense' : 'primary'}" style="font-size:24px;">${escapeHtml(formatMoney(totals.leftover))}</div>
+            ${leftoverSub ? `<div class="stat-tile-sub">${escapeHtml(leftoverSub)}</div>` : ''}
+          </div>
+          <div class="stat-tile">
+            <div class="stat-tile-label">รายรับ</div>
+            <div class="stat-tile-val income">${escapeHtml(formatMoney(totals.income))}</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-tile-label">รายจ่าย</div>
+            <div class="stat-tile-val expense">${escapeHtml(formatMoney(totals.expense))}</div>
+            <div class="stat-tile-sub">สัดส่วน ${escapeHtml(formatPct(totals.expense, totals.income))}</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-tile-label">ออม/ลงทุน</div>
+            <div class="stat-tile-val saving">${escapeHtml(formatMoney(totals.saving))}</div>
+            <div class="stat-tile-sub">สัดส่วน ${escapeHtml(formatPct(totals.saving, totals.income))}</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-tile-label">คงเหลือสุทธิรวมเงินออม</div>
+            <div class="stat-tile-val primary">${escapeHtml(formatMoney(totals.netWithSaving))}</div>
+            <div class="stat-tile-sub">${totals.count} รายการ</div>
+          </div>
+        `;
+
+        // MoM comparison card
+        const momCard = document.getElementById('momCompareCard');
+        if (ui.summaryMode === 'month') {
+          momCard.classList.remove('hidden');
+          const prevKey = shiftMonthKey(ui.summaryMonth, -1);
+          const prevTxs = getTransactionsByMonth(prevKey);
+          const momEl = document.getElementById('momCompareContent');
+          if (!prevTxs.length) {
+            momEl.innerHTML = `<div class="small text-muted">ยังไม่มีข้อมูลเดือนก่อน (${escapeHtml(formatMonthThaiShort(prevKey))}) สำหรับเทียบค่ะ</div>`;
+          } else {
+            const prevTot = calcTotals(prevTxs);
+            const buildDiffRow = (label, cur, prev, lowerIsBetter = false) => {
+              const diff = r2(cur - prev);
+              const pctText = prev !== 0 ? ` (${diff >= 0 ? '+' : ''}${formatNum((diff / Math.abs(prev)) * 100)}%)` : '';
+              const isGood = lowerIsBetter ? diff <= 0 : diff >= 0;
+              const cls = diff === 0 ? 'text-muted' : (isGood ? 'text-income' : 'text-expense');
+              const word = diff === 0 ? 'เท่าเดิม' : `${diff > 0 ? 'เพิ่ม' : 'ลด'} ${formatMoney(Math.abs(diff))}${ui.hideAmounts ? '' : pctText}`;
+              return `<div class="compare-row"><span>${label}</span><strong class="${cls}">${escapeHtml(word)}</strong></div>`;
+            };
+            momEl.innerHTML =
+              buildDiffRow('รายจ่าย', totals.expense, prevTot.expense, true) +
+              buildDiffRow('ออม/ลงทุน', totals.saving, prevTot.saving, false) +
+              buildDiffRow('เงินเหลือพร้อมใช้', totals.leftover, prevTot.leftover, false);
+          }
+        } else {
+          momCard.classList.add('hidden');
+        }
+
+        // Retrospective Chart & Table
+        const chartMonths = ui.summaryMode === 'month'
+          ? [shiftMonthKey(ui.summaryMonth, -5), shiftMonthKey(ui.summaryMonth, -4), shiftMonthKey(ui.summaryMonth, -3), shiftMonthKey(ui.summaryMonth, -2), shiftMonthKey(ui.summaryMonth, -1), ui.summaryMonth]
+          : monthKeys;
+        const chartSeries = chartMonths.map((mk) => ({ mk, ...calcTotals(getTransactionsByMonth(mk)) }));
+        renderRetroChart(chartSeries);
+
+        const activeMonthsDesc = getAllActiveMonths().sort((a, b) => b.localeCompare(a));
+        const tableWrap = document.getElementById('retroTableWrap');
+        if (!activeMonthsDesc.length) {
+          tableWrap.innerHTML = '<div class="empty-state mt-8">ยังไม่มีข้อมูลรายเดือนให้แสดง</div>';
+        } else {
+          tableWrap.innerHTML = `
+            <table class="summary-table">
+              <thead>
+                <tr>
+                  <th>เดือน</th>
+                  <th>รับ</th>
+                  <th>จ่าย</th>
+                  <th>ออม</th>
+                  <th>เหลือใช้</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${activeMonthsDesc.map((mk) => {
+                  const t = calcTotals(getTransactionsByMonth(mk));
+                  return `
+                    <tr data-jump-month="${escapeHtml(mk)}">
+                      <td class="fw-700 text-primary">${escapeHtml(formatMonthThaiShort(mk))}</td>
+                      <td class="text-income">${escapeHtml(ui.hideAmounts ? '•••' : formatNum(t.income))}</td>
+                      <td class="text-expense">${escapeHtml(ui.hideAmounts ? '•••' : formatNum(t.expense))}</td>
+                      <td class="text-saving">${escapeHtml(ui.hideAmounts ? '•••' : formatNum(t.saving))}</td>
+                      <td class="fw-700 ${t.leftover < 0 ? 'text-expense' : 'text-primary'}">${escapeHtml(ui.hideAmounts ? '•••' : formatNum(t.leftover))}</td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          `;
+        }
+
+        // Highlights across all months with data
+        const hlEl = document.getElementById('highlightsGrid');
+        if (!activeMonthsDesc.length) {
+          hlEl.innerHTML = '<div class="empty-state" style="grid-column:span 2;">บันทึกข้อมูลเพื่อดูไฮไลต์รายเดือนย้อนหลังค่ะ</div>';
+        } else {
+          const msList = activeMonthsDesc.map((mk) => ({ mk, ...calcTotals(getTransactionsByMonth(mk)) }));
+          const bestLeft = [...msList].sort((a, b) => b.leftover - a.leftover)[0];
+          const bestSave = [...msList].sort((a, b) => b.saving - a.saving)[0];
+          const maxExp = [...msList].sort((a, b) => b.expense - a.expense)[0];
+          const avgExp = r2(msList.reduce((s, x) => s + x.expense, 0) / msList.length);
+          const avgLeft = r2(msList.reduce((s, x) => s + x.leftover, 0) / msList.length);
+          const cumLeft = r2(msList.reduce((s, x) => s + x.leftover, 0));
+
+          hlEl.innerHTML = `
+            <div class="stat-tile">
+              <div class="stat-tile-label">เงินเหลือเยอะสุด</div>
+              <div class="stat-tile-val primary">${escapeHtml(formatMonthThaiShort(bestLeft.mk))}</div>
+              <div class="stat-tile-sub">${escapeHtml(formatMoney(bestLeft.leftover))}</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-tile-label">ออมเยอะสุด</div>
+              <div class="stat-tile-val saving">${escapeHtml(formatMonthThaiShort(bestSave.mk))}</div>
+              <div class="stat-tile-sub">${escapeHtml(formatMoney(bestSave.saving))}</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-tile-label">จ่ายเยอะสุด</div>
+              <div class="stat-tile-val expense">${escapeHtml(formatMonthThaiShort(maxExp.mk))}</div>
+              <div class="stat-tile-sub">${escapeHtml(formatMoney(maxExp.expense))}</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-tile-label">เฉลี่ยรายจ่าย/เดือน</div>
+              <div class="stat-tile-val expense">${escapeHtml(formatMoney(avgExp))}</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-tile-label">เฉลี่ยเงินเหลือ/เดือน</div>
+              <div class="stat-tile-val ${avgLeft < 0 ? 'expense' : 'primary'}">${escapeHtml(formatMoney(avgLeft))}</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-tile-label">เงินเหลือสะสมทั้งหมด</div>
+              <div class="stat-tile-val ${cumLeft < 0 ? 'expense' : 'primary'}">${escapeHtml(formatMoney(cumLeft))}</div>
+            </div>
+          `;
+        }
+
+        // Category breakdown
+        document.querySelectorAll('#catBreakdownToggle .seg-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.type === ui.catBreakdownType);
+        });
+        renderCategoryBreakdown(rangeTxs);
+
+        // Category management
+        document.querySelectorAll('#catManageToggle .seg-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.type === ui.catManageType);
+        });
+        renderCategoryManager();
+
+        // Backup status
+        renderBackupStatus();
+      };
+
+      const renderRetroChart = (series) => {
+        const wrap = document.getElementById('retroChartWrap');
+        const maxVal = Math.max(1, ...series.map((s) => Math.max(s.income, s.expense, s.saving)));
+        const hasAny = series.some((s) => s.income > 0 || s.expense > 0 || s.saving > 0);
+        if (!hasAny) {
+          wrap.innerHTML = '<div class="empty-state">ยังไม่มีข้อมูลในช่วงเวลานี้สำหรับสร้างกราฟ</div>';
+          return;
+        }
+        const slotW = series.length > 6 ? 44 : 56;
+        const svgW = Math.max(320, series.length * slotW + 24);
+        const chartH = 115;
+        const baseY = 128;
+        const barW = series.length > 6 ? 9 : 12;
+        const gap = 2;
+
+        const bars = series.map((s, idx) => {
+          const cx = 12 + idx * slotW + slotW / 2;
+          const hInc = Math.round((s.income / maxVal) * chartH);
+          const hExp = Math.round((s.expense / maxVal) * chartH);
+          const hSav = Math.round((s.saving / maxVal) * chartH);
+          const x1 = cx - (barW * 1.5 + gap);
+          const x2 = x1 + barW + gap;
+          const x3 = x2 + barW + gap;
+          const label = formatMonthThaiShort(s.mk).replace(' ', '\n').split('\n')[0];
+          return `
+            <g>
+              <rect x="${x1}" y="${baseY - hInc}" width="${barW}" height="${Math.max(0, hInc)}" rx="3" fill="#1F7A5A"></rect>
+              <rect x="${x2}" y="${baseY - hExp}" width="${barW}" height="${Math.max(0, hExp)}" rx="3" fill="#B83B2E"></rect>
+              <rect x="${x3}" y="${baseY - hSav}" width="${barW}" height="${Math.max(0, hSav)}" rx="3" fill="#1F6E78"></rect>
+              <text x="${cx}" y="${baseY + 15}" text-anchor="middle" font-size="10" fill="#5C6964">${escapeHtml(label)}</text>
+            </g>
+          `;
+        }).join('');
+
+        wrap.innerHTML = `
+          <svg width="${svgW}" height="150" viewBox="0 0 ${svgW} 150" style="display:block;min-width:100%;">
+            <line x1="8" y1="${baseY}" x2="${svgW - 8}" y2="${baseY}" stroke="#CBD3C7" stroke-width="1"></line>
+            ${bars}
+          </svg>
+        `;
+      };
+
+      const renderCategoryBreakdown = (rangeTxs) => {
+        const type = ui.catBreakdownType;
+        const txs = rangeTxs.filter((tx) => tx.type === type);
+        const totalType = r2(txs.reduce((s, t) => s + t.amount, 0));
+        const map = {};
+        txs.forEach((tx) => {
+          if (!map[tx.category]) map[tx.category] = { sum: 0, count: 0 };
+          map[tx.category].sum = r2(map[tx.category].sum + tx.amount);
+          map[tx.category].count += 1;
+        });
+
+        // Prev month map for MoM diff
+        const prevMap = {};
+        let hasPrevMonth = false;
+        if (ui.summaryMode === 'month') {
+          const prevKey = shiftMonthKey(ui.summaryMonth, -1);
+          const prevTxs = getTransactionsByMonth(prevKey).filter((tx) => tx.type === type);
+          hasPrevMonth = getTransactionsByMonth(prevKey).length > 0;
+          prevTxs.forEach((tx) => {
+            prevMap[tx.category] = r2((prevMap[tx.category] || 0) + tx.amount);
+          });
+        }
+
+        const entries = Object.entries(map).sort((a, b) => b[1].sum - a[1].sum);
+        const el = document.getElementById('catBreakdownList');
+        if (!entries.length) {
+          el.innerHTML = `<div class="empty-state">ยังไม่มีรายการ${escapeHtml(TYPE_META[type].label)}ในช่วงนี้</div>`;
+          return;
+        }
+
+        el.innerHTML = entries.map(([cat, info]) => {
+          const pct = totalType > 0 ? r2((info.sum / totalType) * 100) : 0;
+          let momHtml = '';
+          if (ui.summaryMode === 'month' && hasPrevMonth) {
+            const prevSum = prevMap[cat] || 0;
+            const diff = r2(info.sum - prevSum);
+            if (diff !== 0) {
+              momHtml = `<span class="small ${diff > 0 ? 'text-expense' : 'text-income'}">${diff > 0 ? '▲' : '▼'} ${escapeHtml(formatMoney(Math.abs(diff)))}</span>`;
+            }
+          }
+          return `
+            <div class="cat-bar-item">
+              <div class="flex-between">
+                <strong style="font-size:13px;">${escapeHtml(cat)} <span class="small text-muted">(${info.count})</span></strong>
+                <strong class="text-${escapeHtml(type)}" style="font-size:13px;">${escapeHtml(formatMoney(info.sum))}</strong>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill ${escapeHtml(type)}" style="width:${Math.min(100, pct)}%;"></div>
+              </div>
+              <div class="flex-between small text-muted">
+                <span>${formatPct(info.sum, totalType)}</span>
+                ${momHtml}
+              </div>
+            </div>
+          `;
+        }).join('');
+      };
+
+      const renderCategoryManager = () => {
+        const type = ui.catManageType;
+        const cats = getCategoriesForType(type);
+        const listEl = document.getElementById('catManageList');
+        listEl.innerHTML = cats.map((cat) => {
+          const isDef = isDefaultCategory(type, cat);
+          return `
+            <div class="cat-manage-item">
+              <span>${escapeHtml(cat)} ${isDef ? '<span class="badge neutral">ค่าเริ่มต้น</span>' : '<span class="badge saving">เพิ่มเอง</span>'}</span>
+              ${isDef ? '' : `<button type="button" class="btn-xs danger" data-del-cat="${escapeHtml(cat)}">ลบ</button>`}
+            </div>
+          `;
+        }).join('');
+      };
+
+      const renderBackupStatus = () => {
+        const box = document.getElementById('backupStatusBox');
+        const sourceText = storageAvailable ? 'localStorage ในเครื่อง' : 'หน่วยความจำชั่วคราว (ไม่บันทึกถาวร)';
+        box.innerHTML = `
+          <div class="eq-row"><span class="text-muted">แหล่งเก็บข้อมูล</span><strong>${escapeHtml(sourceText)}</strong></div>
+          <div class="eq-row"><span class="text-muted">จำนวนรายการทั้งหมด</span><strong>${data.transactions.length.toLocaleString('th-TH')} รายการ</strong></div>
+          <div class="eq-row"><span class="text-muted">บันทึกล่าสุด</span><strong>${escapeHtml(formatDateTimeThai(data.lastSavedAt))}</strong></div>
+          <div class="eq-row"><span class="text-muted">Export JSON ล่าสุด</span><strong>${escapeHtml(formatDateTimeThai(data.lastJsonExportAt))}</strong></div>
+        `;
+
+        // Remind if > 7 days since last JSON export and there are transactions
+        const remind = document.getElementById('backupRemindBanner');
+        let needRemind = false;
+        if (data.transactions.length > 0) {
+          if (!data.lastJsonExportAt) {
+            const oldestTx = [...data.transactions].sort((a, b) => a.date.localeCompare(b.date))[0];
+            const dt = parseDateKey(oldestTx.date);
+            if (dt && (Date.now() - dt.getTime()) > 7 * 86400000) needRemind = true;
+          } else {
+            const expTime = new Date(data.lastJsonExportAt).getTime();
+            const chgTime = data.lastDataChangeAt ? new Date(data.lastDataChangeAt).getTime() : 0;
+            if (chgTime > expTime && (Date.now() - expTime) > 7 * 86400000) needRemind = true;
+          }
+        }
+        remind.classList.toggle('hidden', !needRemind);
+      };
+
+      // Summary Events
+      document.getElementById('summaryModeToggle').addEventListener('click', (e) => {
+        const btn = e.target.closest('.seg-btn');
+        if (!btn) return;
+        ui.summaryMode = btn.dataset.mode;
+        renderSummaryTab();
+      });
+      document.getElementById('summaryPrevBtn').addEventListener('click', () => {
+        if (ui.summaryMode === 'year') ui.summaryYear -= 1;
+        else ui.summaryMonth = shiftMonthKey(ui.summaryMonth, -1);
+        renderSummaryTab();
+      });
+      document.getElementById('summaryNextBtn').addEventListener('click', () => {
+        if (ui.summaryMode === 'year') ui.summaryYear += 1;
+        else ui.summaryMonth = shiftMonthKey(ui.summaryMonth, 1);
+        renderSummaryTab();
+      });
+      document.getElementById('summaryCurrentBtn').addEventListener('click', () => {
+        ui.summaryMonth = getCurrentMonthKey();
+        ui.summaryYear = getCurrentYear();
+        renderSummaryTab();
+      });
+      document.getElementById('retroTableWrap').addEventListener('click', (e) => {
+        const row = e.target.closest('tr[data-jump-month]');
+        if (!row) return;
+        ui.summaryMode = 'month';
+        ui.summaryMonth = row.dataset.jumpMonth;
+        renderSummaryTab();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      document.getElementById('catBreakdownToggle').addEventListener('click', (e) => {
+        const btn = e.target.closest('.seg-btn');
+        if (!btn) return;
+        ui.catBreakdownType = btn.dataset.type;
+        renderSummaryTab();
+      });
+      document.getElementById('catManageToggle').addEventListener('click', (e) => {
+        const btn = e.target.closest('.seg-btn');
+        if (!btn) return;
+        ui.catManageType = btn.dataset.type;
+        renderCategoryManager();
+      });
+      document.getElementById('addCategoryBtn').addEventListener('click', () => {
+        const input = document.getElementById('newCategoryInput');
+        const name = input.value.trim();
+        if (!name) {
+          showToast('กรุณากรอกชื่อหมวดหมู่ค่ะ', 'warn');
+          return;
+        }
+        const existing = getCategoriesForType(ui.catManageType);
+        if (existing.includes(name)) {
+          showToast('มีหมวดหมู่นี้อยู่แล้วค่ะ', 'warn');
+          return;
+        }
+        data.customCategories[ui.catManageType].push(name);
+        input.value = '';
+        saveData(true);
+        renderAll();
+        showToast('เพิ่มหมวดหมู่แล้ว');
+      });
+      document.getElementById('catManageList').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-del-cat]');
+        if (!btn) return;
+        const name = btn.dataset.delCat;
+        showConfirmModal({
+          title: 'ลบหมวดหมู่?',
+          message: `ต้องการลบหมวดหมู่ <strong>${escapeHtml(name)}</strong> ใช่ไหมคะ (รายการเก่าที่บันทึกไว้แล้วจะยังอยู่ปกติ)`,
+          confirmText: 'ลบหมวดหมู่',
+          danger: true,
+          onConfirm: () => {
+            data.customCategories[ui.catManageType] = data.customCategories[ui.catManageType].filter((c) => c !== name);
+            if (ui.entryCategory === name) {
+              ui.entryCategory = getCategoriesForType(ui.entryType)[0] || 'อื่นๆ';
+            }
+            saveData(true);
+            renderAll();
+            showToast('ลบหมวดหมู่แล้ว');
+          }
+        });
+      });
+
+      // Copy summary text with fallback modal
+      document.getElementById('copySummaryBtn').addEventListener('click', () => {
+        const monthKeys = getSummaryMonthKeys();
+        const rangeTxs = data.transactions.filter((tx) => tx.date && monthKeys.includes(tx.date.slice(0, 7)));
+        const t = calcTotals(rangeTxs);
+        const expMap = {};
+        rangeTxs.filter((x) => x.type === 'expense').forEach((x) => {
+          expMap[x.category] = r2((expMap[x.category] || 0) + x.amount);
+        });
+        const top3 = Object.entries(expMap).sort((a, b) => b[1] - a[1]).slice(0, 3);
+        const title = document.getElementById('summaryRangeTitle').textContent;
+
+        const lines = [
+          `สรุปสมุดรับจ่าย (${title})`,
+          `• รายรับ: ${formatNum(t.income)} บาท`,
+          `• รายจ่าย: ${formatNum(t.expense)} บาท (${formatPct(t.expense, t.income)})`,
+          `• ออม/ลงทุน: ${formatNum(t.saving)} บาท (${formatPct(t.saving, t.income)})`,
+          `• เงินเหลือพร้อมใช้: ${formatNum(t.leftover)} บาท`,
+          `• คงเหลือสุทธิรวมเงินออม: ${formatNum(t.netWithSaving)} บาท`,
+          '',
+          '3 หมวดใช้จ่ายสูงสุด:'
+        ];
+        if (top3.length) {
+          top3.forEach(([c, amt], i) => {
+            lines.push(`${i + 1}. ${c}: ${formatNum(amt)} บาท`);
+          });
+        } else {
+          lines.push('— ยังไม่มีรายจ่ายในช่วงนี้');
+        }
+        const text = lines.join('\n');
+
+        const fallbackCopy = () => {
+          openModal(`
+            <h3 class="modal-title">คัดลอกข้อความสรุป</h3>
+            <div class="modal-body">
+              <div class="small text-muted mb-8">เบราว์เซอร์ไม่อนุญาตให้คัดลอกอัตโนมัติ กดเลือกข้อความด้านล่างเพื่อคัดลอกได้เลยค่ะ</div>
+              <textarea id="fallbackCopyArea" class="textarea" readonly>${escapeHtml(text)}</textarea>
+            </div>
+            <button type="button" class="btn btn-primary" id="fallbackCloseBtn">ปิด</button>
+          `, (sheet) => {
+            const area = sheet.querySelector('#fallbackCopyArea');
+            area.focus();
+            area.select();
+            sheet.querySelector('#fallbackCloseBtn').addEventListener('click', closeModal);
+          });
+        };
+
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text)
+              .then(() => showToast('คัดลอกสรุปแล้ว'))
+              .catch(() => {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                document.body.appendChild(ta);
+                ta.select();
+                const ok = document.execCommand('copy');
+                ta.remove();
+                if (ok) showToast('คัดลอกสรุปแล้ว');
+                else fallbackCopy();
+              });
+          } else {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            const ok = document.execCommand('copy');
+            ta.remove();
+            if (ok) showToast('คัดลอกสรุปแล้ว');
+            else fallbackCopy();
+          }
+        } catch (err) {
+          fallbackCopy();
+        }
+      });
+
+      /* ================= EXPORT / IMPORT / CLEAR ================= */
+      const triggerDownload = (content, filename, mime) => {
+        try {
+          const blob = new Blob([content], { type: mime });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => {
+            a.remove();
+            URL.revokeObjectURL(url);
+          }, 500);
+          return true;
+        } catch (err) {
+          showToast('ไม่สามารถสร้างไฟล์ดาวน์โหลดได้', 'error');
+          return false;
+        }
+      };
+
+      const csvEscape = (val) => {
+        const s = String(val == null ? '' : val);
+        if (/[",\r\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+        return s;
+      };
+
+      document.getElementById('exportCsvBtn').addEventListener('click', () => {
+        const headers = ['วันที่', 'ประเภท', 'หมวดหมู่', 'โน้ต', 'จำนวนเงิน'];
+        const rows = [...data.transactions]
+          .sort((a, b) => b.date.localeCompare(a.date))
+          .map((tx) => [
+            tx.date,
+            TYPE_META[tx.type] ? TYPE_META[tx.type].label : tx.type,
+            tx.category,
+            tx.note || '',
+            r2(tx.amount).toFixed(2)
+          ].map(csvEscape).join(','));
+        const csv = '\uFEFF' + [headers.map(csvEscape).join(','), ...rows].join('\r\n');
+        const fname = `samud_rabjai_${getTodayKey()}.csv`;
+        if (triggerDownload(csv, fname, 'text/csv;charset=utf-8;')) {
+          showToast('ส่งออกไฟล์ CSV แล้ว');
+        }
+      });
+
+      document.getElementById('exportJsonBtn').addEventListener('click', () => {
+        const payload = {
+          version: 2,
+          exportedAt: new Date().toISOString(),
+          transactions: data.transactions,
+          customCategories: data.customCategories,
+          savingPlans: data.savingPlans,
+          recurringTemplates: data.recurringTemplates,
+          appliedSavingMonths: data.appliedSavingMonths
+        };
+        const fname = `samud_rabjai_backup_${getTodayKey()}.json`;
+        if (triggerDownload(JSON.stringify(payload, null, 2), fname, 'application/json;charset=utf-8;')) {
+          data.lastJsonExportAt = payload.exportedAt;
+          saveData(false);
+          renderBackupStatus();
+          showToast('สำรองข้อมูล JSON แล้ว');
+        }
+      });
+
+      document.getElementById('importJsonBtn').addEventListener('click', () => {
+        const input = document.getElementById('importFileInput');
+        input.value = '';
+        input.click();
+      });
+
+      document.getElementById('importFileInput').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          let parsed;
+          try {
+            parsed = JSON.parse(String(reader.result || ''));
+          } catch (err) {
+            showToast('ไฟล์ JSON เสียหายหรือไม่ถูกต้อง', 'error');
+            return;
+          }
+          if (!parsed || (typeof parsed !== 'object')) {
+            showToast('โครงสร้างไฟล์ JSON ไม่ถูกต้อง', 'error');
+            return;
+          }
+          const incoming = normalizeLoadedData(parsed);
+          if (!Array.isArray(incoming.transactions) || (!incoming.transactions.length && !incoming.recurringTemplates.length && Object.keys(incoming.savingPlans).length === 0)) {
+            showToast('ไม่พบรายการข้อมูลที่นำเข้าได้ในไฟล์นี้', 'warn');
+            return;
+          }
+
+          openModal(`
+            <h3 class="modal-title">นำเข้าข้อมูล JSON</h3>
+            <div class="modal-body">
+              พบรายการธุรกรรม <strong>${incoming.transactions.length}</strong> รายการ, เทมเพลตประจำ <strong>${incoming.recurringTemplates.length}</strong> รายการ<br/>
+              ต้องการนำเข้าแบบไหนดีคะ?
+            </div>
+            <div class="backup-btn-stack">
+              <button type="button" class="btn btn-primary" id="impMergeBtn">รวมกับข้อมูลเดิม (ไม่นำเข้า id ซ้ำ)</button>
+              <button type="button" class="btn btn-danger-outline" id="impReplaceBtn">แทนที่ข้อมูลเดิมทั้งหมด</button>
+              <button type="button" class="btn btn-text" id="impCancelBtn">ยกเลิก</button>
+            </div>
+          `, (sheet) => {
+            sheet.querySelector('#impCancelBtn').addEventListener('click', closeModal);
+            sheet.querySelector('#impMergeBtn').addEventListener('click', () => {
+              const existIds = new Set(data.transactions.map((t) => t.id));
+              let added = 0;
+              incoming.transactions.forEach((tx) => {
+                if (!existIds.has(tx.id)) {
+                  data.transactions.push(tx);
+                  existIds.add(tx.id);
+                  added += 1;
+                }
+              });
+              ['expense', 'income', 'saving'].forEach((t) => {
+                data.customCategories[t] = [...new Set([...data.customCategories[t], ...incoming.customCategories[t]])];
+              });
+              data.savingPlans = { ...data.savingPlans, ...incoming.savingPlans };
+              const existTplIds = new Set(data.recurringTemplates.map((t) => t.id));
+              incoming.recurringTemplates.forEach((tpl) => {
+                if (!existTplIds.has(tpl.id)) data.recurringTemplates.push(tpl);
+              });
+              data.appliedSavingMonths = { ...data.appliedSavingMonths, ...incoming.appliedSavingMonths };
+              saveData(true);
+              renderAll();
+              closeModal();
+              showToast(`นำเข้าเพิ่ม ${added} รายการเรียบร้อย`);
+            });
+            sheet.querySelector('#impReplaceBtn').addEventListener('click', () => {
+              data = incoming;
+              data.hideAmounts = ui.hideAmounts;
+              resetEntryForm(false);
+              saveData(true);
+              renderAll();
+              closeModal();
+              showToast(`แทนที่ข้อมูลสำเร็จ (${data.transactions.length} รายการ)`);
+            });
+          });
+        };
+        reader.onerror = () => showToast('อ่านไฟล์ไม่สำเร็จ กรุณาลองใหม่ค่ะ', 'error');
+        reader.readAsText(file, 'utf-8');
+      });
+
+      // Clear all data — 2-step confirmation modal
+      document.getElementById('clearAllDataBtn').addEventListener('click', () => {
+        showConfirmModal({
+          title: 'ล้างข้อมูลทั้งหมด? (ขั้นที่ 1/2)',
+          message: `คุณกำลังจะลบรายการทั้งหมด <strong>${data.transactions.length}</strong> รายการ รวมถึงแผนหักออม เทมเพลต และหมวดหมู่ที่เพิ่มเอง`,
+          confirmText: 'ดำเนินการต่อ',
+          danger: true,
+          onConfirm: () => {
+            showConfirmModal({
+              title: 'ยืนยันอีกครั้งก่อนลบถาวร (ขั้นที่ 2/2)',
+              message: 'ข้อมูลที่ลบแล้วจะไม่สามารถกู้คืนได้ หากยังไม่ได้ Export JSON แนะนำให้ยกเลิกแล้วสำรองข้อมูลก่อนนะคะ',
+              confirmText: 'ยืนยันลบทั้งหมด',
+              danger: true,
+              onConfirm: () => {
+                data = createEmptyData();
+                resetEntryForm(false);
+                saveData(true);
+                renderAll();
+                showToast('ล้างข้อมูลทั้งหมดแล้ว');
+              }
+            });
+          }
+        });
+      });
+
+      /* ================= INIT & RENDER ALL ================= */
+      const renderAll = () => {
+        renderEyeIcons();
+        updateStorageUI();
+        renderRecordTab();
+        renderSavingTab();
+        renderHistoryTab();
+        renderSummaryTab();
+      };
+
+      loadData();
+      renderAll();
+
+      // Register Service Worker for offline PWA support (safe on HTTPS / GitHub Pages)
+      try {
+        if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+          window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./sw.js').catch(() => {});
+          });
+        }
+      } catch (err) {}
+    })();
+  </script>
+</body>
+</html>
